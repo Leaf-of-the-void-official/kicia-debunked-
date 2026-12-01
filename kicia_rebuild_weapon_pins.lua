@@ -23168,6 +23168,7 @@ end
 local function fn42(I,W)local N= tbl18 [I];if N==nil then return;end; tbl18 [I]=nil;N.TextChangedConnection:Disconnect();N.DestroyingConnection:Disconnect();if W and N.Tracked~=nil then  fn41 (I,N.Tracked);end;end
 -- start watching one TextLabel / TextButton
 local function fn43(textObject)
+if getgenv().KiciaNoTextWatch then return end
 if tbl18[textObject] ~= nil then return end
 local entry = {}
 tbl18[textObject] = entry
@@ -24320,6 +24321,7 @@ end
 local function fn39(I,W)local N= tbl18 [I];if N==nil then return;end; tbl18 [I]=nil;N.ImageChangedConnection:Disconnect();N.DestroyingConnection:Disconnect();if W then  fn38 (I,N);end;end
 -- start watching one ImageLabel / ImageButton
 local function fn40(imageObject)
+if getgenv().KiciaNoTextWatch then return end
 if tbl18[imageObject] ~= nil then return end
 local entry = {}
 tbl18[imageObject] = entry
@@ -30114,7 +30116,32 @@ end
 
 if not v117.isBlockedFor("Aimbot", 0) then
 v117.claim("Aimbot", v86[186])
-arg._aimApplier:Apply(v136 or arg._computeTargetPoint(workspace.CurrentCamera, v133(), v135), arg2, arg4.Mode, v86[34])
+local aimPoint = v136 or arg._computeTargetPoint(workspace.CurrentCamera, v133(), v135)
+local mode = arg4.Mode
+-- distance slowdown: the further the target is from the crosshair (relative to the
+-- FOV radius), the slower the non-lock aim moves. Lock mode stays an instant snap.
+-- AIM_SLOWDOWN: 0 = no slowdown, 1 = slowest at the FOV edge. AIM_MIN_SPEED: the floor.
+if mode.Type ~= "Lock" then
+local AIM_SLOWDOWN, AIM_MIN_SPEED = 0.75, 0.25
+local factor = 1
+pcall(function()
+local origin = arg._aimApplier._getAimOrigin()
+local dist = (aimPoint - origin).Magnitude
+local radius = math.max(1, (arg4.Fov and arg4.Fov.Radius) or 1)
+local t = math.clamp(dist / radius, 0, 1)
+factor = math.max(AIM_MIN_SPEED, 1 - t * AIM_SLOWDOWN)
+end)
+local scaled = arg._scaledMode
+if scaled == nil then
+scaled = {}
+arg._scaledMode = scaled
+end
+for k in pairs(scaled) do scaled[k] = nil end
+for k, v in pairs(mode) do scaled[k] = v end
+scaled.Speed = mode.Speed * factor
+mode = scaled
+end
+arg._aimApplier:Apply(aimPoint, arg2, mode, v86[34])
 else
 v117.release("Aimbot")
 end
@@ -59314,6 +59341,8 @@ return h6.c
 end
 end
 do -- h7
+AIM_SLOWDOWN = 0.75
+AIM_MIN_SPEED = 0.25
 local function fn35() tbl17 .aF(); tbl17 .aE();local I,W,N,P,a= tbl17 .dX(), tbl17 .h5(), tbl17 .h6(), tbl17 .h3(), tbl17 .a7();local function l(e,c)N(e,"Enable Aimbot",{"Always","Toggle","Hold"},{"Aimbot"},true);local N,E=c.Options,c.Labels;e:AddMultiDropdown({Label="Activation Rules",Options=P(N),Default=I(a(N)),Config={"Aimbot","ActivationConditions"},Labels=E});e:AddSlider({Label="Reaction Delay (s)",Min=0,Max=2,Step=0.01,Config={"Aimbot","ReactionTime"}});e:AddSlider({Label="Switch Delay (s)",Min=0,Max=2,Step=0.01,Config={"Aimbot","SwitchDelay"}});c={"Lock","Linear","Spring"};table.insert(c,3,"AI");E=e:AddDropdown({Label="Aim Mode",Options=c,Config={"Aimbot","Mode","Type"}});e:AddGroup({Source=E,Option="Linear"}):AddSlider({Label="Linear Speed",Min=0.01,Max=1,Step=0.01,Config={"Aimbot","Mode","Speed"}});e:AddGroup({Source=E,Option="AI"}):AddSlider({Label="AI Speed",Min=0.01,Max=1,Step=0.01,Config={"Aimbot","Mode","Speed"}});e:AddGroup({Source=E,Option="Spring"}):AddSlider({Label="Spring Speed",Min=0.01,Max=1,Step=0.01,Config={"Aimbot","Mode","Speed"}});end;local function I(N)local P=N:AddToggle({Label="Enable Target Lock",Config={"Aimbot","TargetLock","Enabled"}});local a=N:AddKeybind({Row=P.Row,Modes={"Tap"},Default={Key="None",Mode="Tap"},InKeybindList=true,ListLabel="Target Lock",ConfigMap={Key={"Aimbot","TargetLock","Bind"},ShowInList={"Aimbot","TargetLock","BindShowInList"},Invisible={"Aimbot","TargetLock","BindInvisible"}}});a:SetFeatureEnabled(P.Value==true);P:Connect(P.ValueChanged,function(e)a:SetFeatureEnabled(e==true);end);N:AddGroup({Source=P}):AddDropdown({Label="Lock Mode",Options={"ToggleLock","AutoLock","ManualOnly"},Labels={ToggleLock="Toggle Lock",AutoLock="Auto Lock",ManualOnly="Manual Only"},Config={"Aimbot","TargetLock","Mode"}});end;return function(N,P)local a,e=N:AddSection({Title="Activation",Side="left"}),N:AddSection({Title="Target Lock",Side="right"});if P.PinHint~=nil then a:AddLabel({Label=P.PinHint});end;l(a,P.ActivationConditions);I(e);return W(N,"Aimbot",P);end;end
 
 tbl17.h7 = function()
