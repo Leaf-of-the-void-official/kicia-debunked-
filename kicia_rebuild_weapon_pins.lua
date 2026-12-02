@@ -38769,6 +38769,8 @@ local v124 = arg:_AcquireClone(model)
 if v124 == nil then
 return fn39()
 end
+-- freeze the victim's pose at the moment the finisher starts, not the spawn pose
+arg:_CopyPose(v124, model)
 local v125 = getthreadidentity()
 setthreadidentity(2)
 local module = require(v123)
@@ -38779,6 +38781,26 @@ end)
 
 arg._restore = { Func = replicateFromServer, TargetConstant = v120 }
 return v115.VoidOk
+end
+
+-- copy the victim's live joint transforms onto the finisher clone
+index2._CopyPose = function(arg, clone, source)
+pcall(function()
+local liveJoints = {}
+for _, joint in source:GetDescendants() do
+if joint:IsA("Motor6D") and joint.Part1 ~= nil then
+liveJoints[joint.Part1.Name] = joint
+end
+end
+for _, joint in clone:GetDescendants() do
+if joint:IsA("Motor6D") and joint.Part1 ~= nil then
+local live = liveJoints[joint.Part1.Name]
+if live ~= nil then
+joint.Transform = live.Transform
+end
+end
+end
+end)
 end
 
 index2._AcquireClone = function(arg, arg2)
