@@ -38798,6 +38798,23 @@ end
 end
 end
 
+-- set every clone part directly to the victim's part CFrame (takes effect now,
+-- unlike Motor6D.Transform which only applies on the next physics step)
+local liveParts = {}
+for _, p in source:GetDescendants() do
+if p:IsA("BasePart") and liveParts[p.Name] == nil then
+liveParts[p.Name] = p
+end
+end
+for _, p in clone:GetDescendants() do
+if p:IsA("BasePart") then
+local live = liveParts[p.Name]
+if live ~= nil then
+p.CFrame = live.CFrame
+end
+end
+end
+
 local liveJoints = {}
 for _, joint in source:GetDescendants() do
 if joint:IsA("Motor6D") and joint.Part1 ~= nil then
@@ -38812,6 +38829,10 @@ joint.Transform = live.Transform
 end
 end
 end
+-- let the joints settle on the new pose before the finisher anchors the model
+local runService = game:GetService("RunService")
+runService.Heartbeat:Wait()
+runService.Heartbeat:Wait()
 end)
 end
 
