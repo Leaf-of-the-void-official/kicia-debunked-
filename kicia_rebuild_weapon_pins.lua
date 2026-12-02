@@ -38786,6 +38786,18 @@ end
 -- copy the victim's live joint transforms onto the finisher clone
 index2._CopyPose = function(arg, clone, source)
 pcall(function()
+-- stop the clone's own idle animation first, or it rewrites the joints back to standing every frame
+for _, d in clone:GetDescendants() do
+if d.Name == "Animate" and (d:IsA("LocalScript") or d:IsA("Script")) then
+d.Disabled = true
+end
+if d:IsA("Animator") then
+for _, track in d:GetPlayingAnimationTracks() do
+track:Stop(0)
+end
+end
+end
+
 local liveJoints = {}
 for _, joint in source:GetDescendants() do
 if joint:IsA("Motor6D") and joint.Part1 ~= nil then
