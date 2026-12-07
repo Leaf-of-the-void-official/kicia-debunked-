@@ -1,3 +1,7 @@
+--==========================================================================
+--  Kicia Rebuild  -  Rivals
+--  Kiciahook v3, rebuilt from a decompiled build.
+--==========================================================================
 if getgenv().KiciaRebuild and getgenv().KiciaRebuild.Unload then
     pcall(getgenv().KiciaRebuild.Unload)
 end
@@ -90,35 +94,67 @@ function K.onUnload(f) K.cleanups[#K.cleanups + 1] = f end
 --  Queues the script to run again in the next server. Source, in order:
 --    1. getgenv().KiciaReloadUrl  (a raw URL you loadstring from)
 --    2. the file  kiciarebuild/KiciaRebuild.lua  in your executor's workspace
+--  It is queued as soon as the script loads (and again on teleport as a
+--  fallback), so it doesn't depend on OnTeleport firing.
 --  Set getgenv().KiciaNoReload = true before running to turn this off.
 --==========================================================================
 do
+    local env = getgenv()
     local qot = K.fn("queue_on_teleport") or K.fn("queueonteleport")
+    if qot == nil then
+        pcall(function() qot = (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport) end)
+        if type(qot) ~= "function" then qot = nil end
+    end
     local isf = K.fn("isfile")
-    if qot and not getgenv().KiciaNoReload then
-        local function buildLoader()
-            local url = getgenv().KiciaReloadUrl
-            if type(url) == "string" and url ~= "" then
-                return string.format("loadstring(game:HttpGet(%q))()", url)
-            end
-            local path = "kiciarebuild/KiciaRebuild.lua"
-            if isf and isf(path) then
-                return string.format("loadstring(readfile(%q))()", path)
-            end
-            return nil
+
+    env.KiciaTeleportQueued = false      -- we are running, so whatever was queued has fired
+    env.KiciaTeleportCancelled = false
+
+    if qot == nil then
+        if not env.KiciaNoReload then
+            warn("[Kicia Rebuild] re-run on teleport: this executor has no queue_on_teleport")
         end
-        local queued = false
-        local conn = player.OnTeleport:Connect(function(state)
-            if queued or getgenv().KiciaNoReload or K.destroyed then return end
+    elseif not env.KiciaNoReload then
+        local function buildLoader()
+            local url = env.KiciaReloadUrl
+            local run
+            if type(url) == "string" and url ~= "" then
+                run = string.format("getgenv().KiciaReloadUrl = %q loadstring(game:HttpGet(%q))()", url, url)
+            else
+                local path = "kiciarebuild/KiciaRebuild.lua"
+                if isf and isf(path) then
+                    run = string.format("loadstring(readfile(%q))()", path)
+                end
+            end
+            if run == nil then return nil end
+            local prelude = "if getgenv().KiciaTeleportCancelled then return end if not game:IsLoaded() then game.Loaded:Wait() end "
+            if env.KiciaLoadDelay ~= nil then
+                prelude = prelude .. string.format("getgenv().KiciaLoadDelay = %s ", tostring(tonumber(env.KiciaLoadDelay) or 6))
+            end
+            return prelude .. run
+        end
+
+        local function queueNow()
+            if env.KiciaTeleportQueued or env.KiciaNoReload or K.destroyed then return end
             local loader = buildLoader()
             if loader == nil then
                 warn("[Kicia Rebuild] re-run on teleport: no source found (set getgenv().KiciaReloadUrl or save the script to kiciarebuild/KiciaRebuild.lua)")
                 return
             end
-            queued = true
-            pcall(qot, loader)
+            if pcall(qot, loader) then
+                env.KiciaTeleportQueued = true
+                print("[Kicia Rebuild] re-run queued for the next teleport")
+            end
+        end
+
+        queueNow()
+        local conn = player.OnTeleport:Connect(queueNow)
+        K.onUnload(function()
+            conn:Disconnect()
+            if not K.leaving then
+                env.KiciaTeleportCancelled = true   -- unloaded on purpose: don't come back after teleport
+            end
         end)
-        K.onUnload(function() conn:Disconnect() end)
     end
 end
 
@@ -19886,7 +19922,7 @@ return bd.c
 end
 end
 do -- be
-local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30}};PF(R.Ragebot);PF(R.Flickbot);return R;end
+local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150}};PF(R.Ragebot);PF(R.Flickbot);return R;end
 
 tbl17.be = function()
 local be = tbl17.cache.be
@@ -19944,7 +19980,7 @@ return bh.c
 end
 end
 do -- bi
-local function fn35() tbl17 .a3();return{Movement={WalkSpeed={Enabled=false,Speed=2,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},JumpPower={Enabled=false,Speed=2,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=false,Invisible=false}},Flight={Enabled=false,Speed=100,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},Sliding={Enabled=false,Speed=10,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},Noclip={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},AutoStrafe={Enabled=false,Speed=50,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},LongJump={Enabled=false,Keybind={State=false,Kind="Tap",Bind=nil,ShowInList=true,Invisible=false},Mode="Under Feet",Force=60,UpwardVelocity=20,Behind=8},MovementRecorder={Enabled=false,HideUI=false,HideNotifications=false,OpenDistance=3,RenderDistance=50,LookAlignSpeed=180,AlignSnapDistance=0.2,LookSmoothing=35,Record={Keybind={State=false,Kind="Toggle",Bind=nil,ShowInList=true,Invisible=false}},Replay={Keybind={State=false,Kind="Toggle",Bind=nil,ShowInList=true,Invisible=false}}}},Removables={NoFlashbang=false,NoBurnEffect=false,NoAdsVignette=false,NoScopeOverlay=false,NoScopeReticle=false,NoGunTracers=false,NoMuzzleFlash=false,NoHitmarker=false},ThirdPerson={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},ShowReplica=false,RayCheck=false,X=3,Y=2,Z=6},CameraFov={Enabled=false,Value=70},StretchedResolution={Enabled=false,X=13,Y=10},CustomCrosshair={Enabled=false,Style="Lines",Image={Name="",Size=32,Transparency=0},Length=12,Thickness=2,Gap=6,Outline={Enabled=false,Color=Color3.fromRGB(0,0,0),Thickness=1},Animation={Enabled=false,Kind="Shimmer",Speed=1,Shimmer={Color=Color3.fromRGB(40,40,40)},Perimeter={Color=ColorSequence.new(Color3.fromRGB(255,0,0),Color3.fromRGB(0,0,255))},PingPong={BackgroundColor=Color3.fromRGB(0,0,0),MainColor=Color3.fromRGB(255,255,255),Rotation=0}},Rotation={Enabled=false,Angle=0,Speed=90},Spread={Enabled=false,Range={Min=4,Max=16},Speed=3},Top={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Bottom={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Left={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Right={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Text={Enabled=false,Content="",Font="Inconsolata",Size=14,Offset=24,Color=ColorSequence.new(Color3.fromRGB(255,255,255)),Outline={Enabled=false,Color=Color3.fromRGB(0,0,0),Thickness=1},Animation={Enabled=false,Kind="Shimmer",Speed=1,Shimmer={Color=Color3.fromRGB(40,40,40)},Perimeter={Color=ColorSequence.new(Color3.fromRGB(255,0,0),Color3.fromRGB(0,0,255))},PingPong={BackgroundColor=Color3.fromRGB(0,0,0),MainColor=Color3.fromRGB(255,255,255),Rotation=0}}},FollowTarget={Enabled=false,Mode="Crosshair",Speed=20,Damper=1,SnapDistance=5}},AnimationPlayer={Enabled=false,Animation="Cat Girl Bounce",CustomId="",Speed=1,Start=0,End=100},DeviceSpoof={Enabled=false,SpoofType="VR"},PlayerSpoofer={LocalPlayer={Name={Enabled=false,Value="Nosniy"},DisplayName={Enabled=false,Value="Nosniy"},Avatar={Enabled=false,Value="20349956"},Ping={Enabled=false,Value="Low"},Keys={Enabled=false,Value=999},EventCurrency={Enabled=false,Value=9999},Winstreak={Enabled=false,Value=999},Level={Enabled=false,Value=999},CasualWins={Enabled=false,Value=99999},RankedWins={Enabled=false,Value=9999},CasualWinPercent={Enabled=false,Value=100},RankedWinPercent={Enabled=false,Value=100},RankedElo={Enabled=false,Value=3600},LeaderboardRank={Enabled=false,Value=1},FavoriteMap={Enabled=false,Value="Arena"},NametagStatus={Enabled=false,Value="Prime"},Influencer={Enabled=false,Value=true},RobloxEmployee={Enabled=false,Value=true},NosniyTeam={Enabled=false}},OtherPlayers={Name={Enabled=false,Value=""},DisplayName={Enabled=false,Value=""},Avatar={Enabled=false,Value=""},Winstreak={Enabled=false,Value=0},Level={Enabled=false,Value=0},CasualWins={Enabled=false,Value=0},RankedWins={Enabled=false,Value=0},CasualWinPercent={Enabled=false,Value=0},RankedWinPercent={Enabled=false,Value=0},RankedElo={Enabled=false,Value=0},LeaderboardRank={Enabled=false,Value=200},FavoriteMap={Enabled=false,Value=""},NametagStatus={Enabled=false,Value="Prime"},Influencer={Enabled=false},RobloxEmployee={Enabled=false},NosniyTeam={Enabled=false}}}};end
+local function fn35() tbl17 .a3();return{Movement={WalkSpeed={Enabled=false,Speed=2,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},JumpPower={Enabled=false,Speed=2,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=false,Invisible=false}},Flight={Enabled=false,Speed=100,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},Sliding={Enabled=false,Speed=10,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},Noclip={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},AutoStrafe={Enabled=false,Speed=50,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false}},LongJump={Enabled=false,Keybind={State=false,Kind="Tap",Bind=nil,ShowInList=true,Invisible=false},Mode="Under Feet",Force=60,UpwardVelocity=20,Behind=8},MovementRecorder={Enabled=false,HideUI=false,HideNotifications=false,OpenDistance=3,RenderDistance=50,LookAlignSpeed=180,AlignSnapDistance=0.2,LookSmoothing=35,Record={Keybind={State=false,Kind="Toggle",Bind=nil,ShowInList=true,Invisible=false}},Replay={Keybind={State=false,Kind="Toggle",Bind=nil,ShowInList=true,Invisible=false}}}},Removables={NoFlashbang=false,NoBurnEffect=false,NoAdsVignette=false,NoScopeOverlay=false,NoScopeReticle=false,NoGunTracers=false,NoMuzzleFlash=false,NoHitmarker=false},ThirdPerson={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},ShowReplica=false,RayCheck=false,X=3,Y=2,Z=6},CameraFov={Enabled=false,Value=70},StretchedResolution={Enabled=false,X=13,Y=10},CustomCrosshair={Enabled=false,Style="Lines",Image={Name="",Size=32,Transparency=0},Length=12,Thickness=2,Gap=6,Outline={Enabled=false,Color=Color3.fromRGB(0,0,0),Thickness=1},Animation={Enabled=false,Kind="Shimmer",Speed=1,Shimmer={Color=Color3.fromRGB(40,40,40)},Perimeter={Color=ColorSequence.new(Color3.fromRGB(255,0,0),Color3.fromRGB(0,0,255))},PingPong={BackgroundColor=Color3.fromRGB(0,0,0),MainColor=Color3.fromRGB(255,255,255),Rotation=0}},Rotation={Enabled=false,Angle=0,Speed=90},Spread={Enabled=false,Range={Min=4,Max=16},Speed=3},Top={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Bottom={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Left={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Right={Enabled=true,Color=ColorSequence.new(Color3.fromRGB(255,255,255))},Text={Enabled=false,Content="",Font="Inconsolata",Size=14,Offset=24,Color=ColorSequence.new(Color3.fromRGB(255,255,255)),Outline={Enabled=false,Color=Color3.fromRGB(0,0,0),Thickness=1},Animation={Enabled=false,Kind="Shimmer",Speed=1,Shimmer={Color=Color3.fromRGB(40,40,40)},Perimeter={Color=ColorSequence.new(Color3.fromRGB(255,0,0),Color3.fromRGB(0,0,255))},PingPong={BackgroundColor=Color3.fromRGB(0,0,0),MainColor=Color3.fromRGB(255,255,255),Rotation=0}}},FollowTarget={Enabled=false,Mode="Crosshair",Speed=20,Damper=1,SnapDistance=5}},AnimationPlayer={Enabled=false,Animation="Cat Girl Bounce",CustomId="",Speed=1,Start=0,End=100},DeviceSpoof={Enabled=false,SpoofType="VR"},PlayerSpoofer={LocalPlayer={Name={Enabled=false,Value="Nosniy"},DisplayName={Enabled=false,Value="Nosniy"},Avatar={Enabled=false,Value="20349956"},Ping={Enabled=false,Value="Low"},Fps={Enabled=false,Value="Mid"},Keys={Enabled=false,Value=999},EventCurrency={Enabled=false,Value=9999},Winstreak={Enabled=false,Value=999},Level={Enabled=false,Value=999},CasualWins={Enabled=false,Value=99999},RankedWins={Enabled=false,Value=9999},CasualWinPercent={Enabled=false,Value=100},RankedWinPercent={Enabled=false,Value=100},RankedElo={Enabled=false,Value=3600},LeaderboardRank={Enabled=false,Value=1},FavoriteMap={Enabled=false,Value="Arena"},NametagStatus={Enabled=false,Value="Prime"},Influencer={Enabled=false,Value=true},RobloxEmployee={Enabled=false,Value=true},NosniyTeam={Enabled=false}},OtherPlayers={Name={Enabled=false,Value=""},DisplayName={Enabled=false,Value=""},Avatar={Enabled=false,Value=""},Winstreak={Enabled=false,Value=0},Level={Enabled=false,Value=0},CasualWins={Enabled=false,Value=0},RankedWins={Enabled=false,Value=0},CasualWinPercent={Enabled=false,Value=0},RankedWinPercent={Enabled=false,Value=0},RankedElo={Enabled=false,Value=0},LeaderboardRank={Enabled=false,Value=200},FavoriteMap={Enabled=false,Value=""},NametagStatus={Enabled=false,Value="Prime"},Influencer={Enabled=false},RobloxEmployee={Enabled=false},NosniyTeam={Enabled=false}}}};end
 
 tbl17.bi = function()
 local bi = tbl17.cache.bi
@@ -23063,14 +23099,87 @@ local GuiNameSpoofer = v115.new("player_spoofer.GuiNameSpoofer")
 local tbl18 = {}
 local tbl19 = {}
 local playerIdentities = arg._playerIdentities
-local function fn36(...) end
+-- candidates: every player's real username / display name, longest first
+local function fn36()
+table.clear(tbl19)
+for _, player in v117:GetPlayers() do
+local name, display = player.Name, player.DisplayName
+if name ~= display then
+tbl19[#tbl19 + 1] = { Player = player, Kind = "Name", Name = name }
+tbl19[#tbl19 + 1] = { Player = player, Kind = "DisplayName", Name = display }
+else
+local kind = playerIdentities:GetPresentedDisplay(player) ~= display and "DisplayName" or "Name"
+tbl19[#tbl19 + 1] = { Player = player, Kind = kind, Name = name }
+end
+end
+table.sort(tbl19, function(a, b) return #a.Name > #b.Name end)
+end
 local function fn37(I,W)if W=="Name"then return  playerIdentities :GetPresented(I);end;return  playerIdentities :GetPresentedDisplay(I);end
 local function fn38(l,I,W)local N,P,a={},1,0;while true do local e,c=l:find(I,P,true);if e==nil or c==nil then break;end;if P<e then table.insert(N,l:sub(P,e-1));end;table.insert(N,W);a+=1;P=c+1;end;if a==0 then return l,0;end;if P<=#l then table.insert(N,l:sub(P));end;return table.concat(N),a;end
 local function fn39(I)local W={};local N=I;for I,P in  tbl19 ,nil,nil do I= fn37 (P.Player,P.Kind);local a,e= fn38 (N,P.Name,I);if e>0 then W[P.Player]=true;N=a;end;end;return W,N;end
-local function fn40(...) end
-local function fn41(...) end
+-- re-evaluate one text object: swap real names for the presented ones
+local function fn40(textObject)
+local entry = tbl18[textObject]
+if entry == nil then return end
+local text = textObject.Text
+local tracked = entry.Tracked
+if tracked == nil and #text < 3 then return end
+
+local base = text
+if tracked ~= nil and text == tracked.SpoofedText then
+base = tracked.OriginalText
+end
+
+-- cheap pre-check: skip the full replace unless a real name is actually in the text
+local found = false
+for _, candidate in ipairs(tbl19) do
+if string.find(base, candidate.Name, 1, true) ~= nil then
+found = true
+break
+end
+end
+if not found then
+if entry.Tracked ~= nil then
+entry.Tracked = nil
+if base ~= text then textObject.Text = base end
+end
+return
+end
+
+local playerSet, newText = fn39(base)
+if next(playerSet) == nil then
+entry.Tracked = nil
+if base ~= text then textObject.Text = base end
+return
+end
+
+entry.Tracked = { OriginalText = base, SpoofedText = newText, PlayerSet = playerSet }
+if textObject.Text ~= newText then
+textObject.Text = newText
+end
+end
+
+-- put a text object back to what the game wrote
+local function fn41(textObject, tracked)
+if tracked.SpoofedText ~= tracked.OriginalText and textObject.Text == tracked.SpoofedText then
+textObject.Text = tracked.OriginalText
+end
+end
 local function fn42(I,W)local N= tbl18 [I];if N==nil then return;end; tbl18 [I]=nil;N.TextChangedConnection:Disconnect();N.DestroyingConnection:Disconnect();if W and N.Tracked~=nil then  fn41 (I,N.Tracked);end;end
-local function fn43(...) end
+-- start watching one TextLabel / TextButton
+local function fn43(textObject)
+if getgenv().KiciaNoTextWatch then return end
+if tbl18[textObject] ~= nil then return end
+local entry = {}
+tbl18[textObject] = entry
+entry.TextChangedConnection = textObject:GetPropertyChangedSignal("Text"):Connect(function()
+fn40(textObject)
+end)
+entry.DestroyingConnection = textObject.Destroying:Connect(function()
+fn42(textObject, false)
+end)
+fn40(textObject)
+end
 fn36()
 
 v116(GuiNameSpoofer, function(arg2, arg3)
@@ -24177,10 +24286,53 @@ return
 end
 local GuiThumbnailSpoofer = v115.new("player_spoofer.GuiThumbnailSpoofer")
 local tbl18 = {}
-local function fn37(...) end
-local function fn38(...) end
+-- re-evaluate one image: swap a player's real avatar thumbnail for the spoofed one
+local function fn37(imageObject)
+local entry = tbl18[imageObject]
+if entry == nil then return end
+local image = imageObject.Image
+local base = image
+if entry.SpoofedImage ~= nil and image == entry.SpoofedImage then
+base = entry.OriginalImage
+end
+
+local spoofed = fn36(base, arg._spoofsByUserId)
+if spoofed == nil then
+if base ~= image then imageObject.Image = base end
+entry.OriginalImage = nil
+entry.SpoofedImage = nil
+return
+end
+
+entry.OriginalImage = base
+entry.SpoofedImage = spoofed
+if imageObject.Image ~= spoofed then
+imageObject.Image = spoofed
+end
+end
+
+-- put an image back to the thumbnail the game set
+local function fn38(imageObject, entry)
+local originalImage, spoofedImage = entry.OriginalImage, entry.SpoofedImage
+if originalImage ~= nil and spoofedImage ~= nil and spoofedImage ~= originalImage and imageObject.Image == spoofedImage then
+imageObject.Image = originalImage
+end
+end
 local function fn39(I,W)local N= tbl18 [I];if N==nil then return;end; tbl18 [I]=nil;N.ImageChangedConnection:Disconnect();N.DestroyingConnection:Disconnect();if W then  fn38 (I,N);end;end
-local function fn40(...) end
+-- start watching one ImageLabel / ImageButton
+local function fn40(imageObject)
+if getgenv().KiciaNoTextWatch then return end
+if tbl18[imageObject] ~= nil then return end
+local entry = {}
+tbl18[imageObject] = entry
+entry.ImageChangedConnection = imageObject:GetPropertyChangedSignal("Image"):Connect(function()
+fn37(imageObject)
+end)
+entry.DestroyingConnection = imageObject.Destroying:Connect(function()
+fn39(imageObject, false)
+end)
+fn37(imageObject)
+end
 
 arg._loaded = {
 Trove = GuiThumbnailSpoofer,
@@ -28913,7 +29065,7 @@ end
 if arg.EnumType == Enum.KeyCode then
 return v86[34]
 end
-return arg.EnumType == Enum.KeyCode or arg.EnumType == Enum.UserInputType and arg == Enum.UserInputType.MouseButton1 and arg == Enum.UserInputType.MouseButton2 and arg == Enum.UserInputType.MouseButton3
+return arg.EnumType == Enum.KeyCode or arg.EnumType == Enum.UserInputType and (arg == Enum.UserInputType.MouseButton1 or arg == Enum.UserInputType.MouseButton2 or arg == Enum.UserInputType.MouseButton3)
 end
 
 local function fn38(arg)
@@ -29515,6 +29667,9 @@ _conditions = arg3,
 _hitboxes = arg4,
 _shooterPosition = Vector3.zero,
 _enemyByPlayer = arg2.EnemyByPlayer,
+_fighters = arg2,
+_mergedTargets = {},
+_botProxyByModel = setmetatable({}, { __mode = "k" }),
 _resolvedHitboxes = {},
 _hitboxMeetsConditions = arg5,
 CheckHitboxConditionsOnBestFirst = v86[153],
@@ -29545,7 +29700,134 @@ index2.UseBestFirstConditionCheck = function(arg, checkHitboxConditionsOnBestFir
 arg.CheckHitboxConditionsOnBestFirst = checkHitboxConditionsOnBestFirst
 end
 
-index2.GetTargets = function(l)return l._enemyByPlayer;end
+-- Shooting range: dummies/targets aren't players, so build player-shaped stand-ins
+-- (alive state, hitbox parts, no shield) and let the combat code treat them as enemies.
+local BOT_HEAD_NAMES = { "HitboxHead", "Head" }
+local BOT_BODY_NAMES = { "HitboxBody", "UpperTorso", "Torso", "HumanoidRootPart" }
+local botHumanoid = { GetState = function() return Enum.HumanoidStateType.Running end }
+local botItems = {
+EquippedItemAsMelee = function() return nil end,
+GetItems = function() return {} end,
+GetEquippedItem = function() return nil end,
+}
+
+local function findBotPart(model, names)
+for _, name in names do
+local part = model:FindFirstChild(name, true)
+if part ~= nil and part:IsA("BasePart") then return part end
+end
+return nil
+end
+
+local function makeBotTarget(model)
+local body = findBotPart(model, BOT_BODY_NAMES) or model.PrimaryPart
+if body == nil then
+for _, d in model:GetDescendants() do
+if d:IsA("BasePart") then body = d break end
+end
+end
+if body == nil then return nil end
+local head = findBotPart(model, BOT_HEAD_NAMES) or body
+local humanoid = model:FindFirstChildOfClass("Humanoid")
+
+local state = setmetatable({
+TargetPartsByName = { HitboxHead = head, HitboxBody = body, HitboxHeadSmall = head, HitboxBodySmall = body },
+Humanoid = humanoid or botHumanoid,
+RootPart = body,
+Model = model,
+}, { __index = function(_, key)
+if key == "Alive" then
+if model.Parent == nil then return false end
+if humanoid ~= nil then return humanoid.Health > 0 end
+return true
+elseif key == "Health" then
+return humanoid and humanoid.Health or 100
+elseif key == "MaxHealth" then
+return humanoid and humanoid.MaxHealth or 100
+end
+return nil
+end })
+
+return {
+IsBot = true,
+Model = model,
+IsEnemy = true,
+Character = { State = state, Model = model },
+ItemObserver = botItems,
+IsInvincible = function() return false end,
+GetRank = function() return 0 end,
+}
+end
+
+-- Fallback when the enemy registry has no bots: look for range Dummy/Target models
+-- directly under workspace (and one folder deep). Throttled and shallow on purpose.
+local botScanAt, botScanList = 0, {}
+local function scanRangeBots()
+local now = os.clock()
+if now < botScanAt then return botScanList end
+botScanAt = now + 2
+local out = {}
+local function consider(inst)
+if (inst.Name == "Dummy" or inst.Name == "Target") and inst:IsA("Model") and inst:FindFirstChildOfClass("Humanoid") ~= nil then
+out[#out + 1] = inst
+end
+end
+for _, child in workspace:GetChildren() do
+consider(child)
+if child:IsA("Folder") or child:IsA("Model") then
+for _, grand in child:GetChildren() do consider(grand) end
+end
+end
+botScanList = out
+return out
+end
+
+index2.GetTargets = function(l)
+-- getgenv().KiciaNoBots = true turns range-bot targeting off (for testing).
+-- Any error in the bot path falls back to normal player targets, so aimbot keeps working.
+if getgenv().KiciaNoBots then return l._enemyByPlayer end
+local ok, result = pcall(l._GetTargetsWithBots, l)
+if ok and result ~= nil then return result end
+return l._enemyByPlayer
+end
+
+index2._GetTargetsWithBots = function(l)
+local registry = l._fighters ~= nil and l._fighters.EnemyRegistry or nil
+local dummies, targets = {}, {}
+if registry ~= nil then
+dummies, targets = registry.Dummies or {}, registry.Targets or {}
+end
+if #dummies == 0 and #targets == 0 then
+dummies = scanRangeBots()
+end
+if #dummies == 0 and #targets == 0 then
+return l._enemyByPlayer
+end
+
+local merged, cache = l._mergedTargets, l._botProxyByModel
+table.clear(merged)
+for key, enemy in l._enemyByPlayer do merged[key] = enemy end
+
+for _, list in { dummies, targets } do
+for _, model in list do
+local proxy = cache[model]
+if proxy ~= nil and proxy.Character.State.TargetPartsByName.HitboxBody.Parent == nil then
+proxy = nil
+end
+if proxy == nil then
+local ok, built = pcall(makeBotTarget, model)
+proxy = ok and built or nil
+cache[model] = proxy
+end
+if proxy ~= nil then
+local okCheck = pcall(function() return l:TargetMeetsConditions(proxy) end)
+if okCheck then merged[model] = proxy end
+end
+end
+end
+
+return merged
+end
 index2.PreScan = function(I)I._shooterPosition= v117 ().Position;end
 index2.TargetMeetsConditions = function(I,W)if not W.Character.State.Alive then return false;end;local N=I._conditions;if N.Vulnerable and(W:IsInvincible())then return false;end;local P=I._innerContext;if P~=nil then local a=P.ItemBehaviors:GetEquipped();if a~=nil and( v115 .isShielded(a,W,I._shooterPosition,N.NotDeflecting,N.NotShielded))then return false;end;end;return true;end
 index2.HitboxMeetsConditions = function(l,I,W)return l._hitboxMeetsConditions(l._shooterPosition,I,W);end
@@ -29698,7 +29980,7 @@ index2.__index = index2
 
 index2.new = function(arg, arg2, arg3)
 local stateByPlayer = arg.StateByPlayer
-local function fn38(I)local W= stateByPlayer [I.Player];return W~=nil and W.IsEnemy;end
+local function fn38(I)if I.IsBot then return true;end;local W= stateByPlayer [I.Player];return W~=nil and W.IsEnemy;end
 local v134 = v128.new()
 local aimbot = data.Aimbot
 local fov = aimbot.Fov
@@ -29834,7 +30116,32 @@ end
 
 if not v117.isBlockedFor("Aimbot", 0) then
 v117.claim("Aimbot", v86[186])
-arg._aimApplier:Apply(v136 or arg._computeTargetPoint(workspace.CurrentCamera, v133(), v135), arg2, arg4.Mode, v86[34])
+local aimPoint = v136 or arg._computeTargetPoint(workspace.CurrentCamera, v133(), v135)
+local mode = arg4.Mode
+-- distance slowdown: the further the target is from the crosshair (relative to the
+-- FOV radius), the slower the non-lock aim moves. Lock mode stays an instant snap.
+-- AIM_SLOWDOWN: 0 = no slowdown, 1 = slowest at the FOV edge. AIM_MIN_SPEED: the floor.
+if mode.Type ~= "Lock" then
+local AIM_SLOWDOWN, AIM_MIN_SPEED = 0.75, 0.25
+local factor = 1
+pcall(function()
+local origin = arg._aimApplier._getAimOrigin()
+local dist = (aimPoint - origin).Magnitude
+local radius = math.max(1, (arg4.Fov and arg4.Fov.Radius) or 1)
+local t = math.clamp(dist / radius, 0, 1)
+factor = math.max(AIM_MIN_SPEED, 1 - t * AIM_SLOWDOWN)
+end)
+local scaled = arg._scaledMode
+if scaled == nil then
+scaled = {}
+arg._scaledMode = scaled
+end
+for k in pairs(scaled) do scaled[k] = nil end
+for k, v in pairs(mode) do scaled[k] = v end
+scaled.Speed = mode.Speed * factor
+mode = scaled
+end
+arg._aimApplier:Apply(aimPoint, arg2, mode, v86[34])
 else
 v117.release("Aimbot")
 end
@@ -38360,6 +38667,27 @@ end
 end
 
 arg:PivotTo(arg2:GetPivot())
+
+-- statue-style finishers freeze whatever pose the clone is in. The clone is made
+-- when the player spawns (standing), so copy the victim's live joint pose onto it.
+pcall(function()
+local liveJoints = {}
+for _, joint in arg2:GetDescendants() do
+if joint:IsA("Motor6D") and joint.Part1 ~= nil then
+liveJoints[joint.Part1.Name] = joint
+end
+end
+
+for _, joint in arg:GetDescendants() do
+if joint:IsA("Motor6D") and joint.Part1 ~= nil then
+local live = liveJoints[joint.Part1.Name]
+if live ~= nil then
+joint.Transform = live.Transform
+end
+end
+end
+end)
+
 arg.Parent = arg2.Parent
 local v120 = getthreadidentity()
 setthreadidentity(v86[56])
@@ -38395,6 +38723,7 @@ index2.Load = function(arg)
 if arg._restore ~= nil then
 return v115.VoidOk
 end
+if getgenv().KiciaSkipFinisherHook then return v115.VoidOk end
 arg._finisherCloneCache:Load()
 local replicateFromServer = v102(v119, "ReplicateFromServer")
 if replicateFromServer == nil then
@@ -38440,6 +38769,8 @@ local v124 = arg:_AcquireClone(model)
 if v124 == nil then
 return fn39()
 end
+-- freeze the victim's pose at the moment the finisher starts, not the spawn pose
+arg:_CopyPose(v124, model)
 local v125 = getthreadidentity()
 setthreadidentity(2)
 local module = require(v123)
@@ -38450,6 +38781,59 @@ end)
 
 arg._restore = { Func = replicateFromServer, TargetConstant = v120 }
 return v115.VoidOk
+end
+
+-- copy the victim's live joint transforms onto the finisher clone
+index2._CopyPose = function(arg, clone, source)
+pcall(function()
+-- stop the clone's own idle animation first, or it rewrites the joints back to standing every frame
+for _, d in clone:GetDescendants() do
+if d.Name == "Animate" and (d:IsA("LocalScript") or d:IsA("Script")) then
+d.Disabled = true
+end
+if d:IsA("Animator") then
+for _, track in d:GetPlayingAnimationTracks() do
+track:Stop(0)
+end
+end
+end
+
+-- set every clone part directly to the victim's part CFrame (takes effect now,
+-- unlike Motor6D.Transform which only applies on the next physics step)
+local liveParts = {}
+for _, p in source:GetDescendants() do
+if p:IsA("BasePart") and liveParts[p.Name] == nil then
+liveParts[p.Name] = p
+end
+end
+for _, p in clone:GetDescendants() do
+if p:IsA("BasePart") then
+local live = liveParts[p.Name]
+if live ~= nil then
+p.CFrame = live.CFrame
+end
+end
+end
+
+local liveJoints = {}
+for _, joint in source:GetDescendants() do
+if joint:IsA("Motor6D") and joint.Part1 ~= nil then
+liveJoints[joint.Part1.Name] = joint
+end
+end
+for _, joint in clone:GetDescendants() do
+if joint:IsA("Motor6D") and joint.Part1 ~= nil then
+local live = liveJoints[joint.Part1.Name]
+if live ~= nil then
+joint.Transform = live.Transform
+end
+end
+end
+-- let the joints settle on the new pose before the finisher anchors the model
+local runService = game:GetService("RunService")
+runService.Heartbeat:Wait()
+runService.Heartbeat:Wait()
+end)
 end
 
 index2._AcquireClone = function(arg, arg2)
@@ -38596,6 +38980,7 @@ index2.Load = function(arg)
 if arg._restore ~= nil then
 return v115.VoidOk
 end
+if getgenv().KiciaSkipViewModelHook then return v115.VoidOk end
 local v122 = v102(clientItem, "new")
 if v122 == nil then
 return v115.err("ViewModelHook", "function_lookup", "ClientItem.new not found")
@@ -53729,7 +54114,7 @@ return v118.err("Skyboxes", "Add", string.format("a skybox named \"%s\" already 
 end
 local tbl20 = {}
 
-for _, v121 in tbl19, nil, nil do
+for _, v121 in ipairs(tbl19) do
 local v122 = fn37(arg3[v121])
 if v122 == nil then
 return v118.err("Skyboxes", "Add", "all six skybox faces are required")
@@ -58913,7 +59298,7 @@ return h0.c
 end
 end
 do -- h1
-local function fn35() tbl17 .aE();return function(l,I)local function W(...)return{I,"Fov",...};end;l:AddColor({Row=l:AddToggle({Label="Show Targeting Circle",Config=W("Circle","Visible")}).Row,Gradient="editable",Alpha=true,Config=W("Circle","Stroke","Gradient"),Transparency=W("Circle","Stroke","Transparency")});l:AddSlider({Label="Radius (px)",Min=1,Max=600,Config=W("Radius")});l:AddSlider({Label="Thickness",Min=0,Max=25,Config=W("Circle","Stroke","Thickness")});l:AddColor({Row=l:AddToggle({Label="Filled",Config=W("Circle","Fill","Enabled")}).Row,Gradient="editable",Alpha=true,Config=W("Circle","Fill","Gradient"),Transparency=W("Circle","Fill","Transparency")});l:AddGroup({Source=l:AddToggle({Label="Animated",Config=W("Circle","Animated","Enabled")})}):AddSlider({Label="Animation Speed (deg/s)",Min=0,Max=360,Config=W("Circle","Animated","Speed")});local I=l:AddGroup({Source=l:AddToggle({Label="Follow Target",Config=W("Circle","FollowTarget","Enabled")})});I:AddSlider({Label="Follow Speed",Default=20,Min=1,Max=50,Config=W("Circle","FollowTarget","Speed")});I:AddSlider({Label="Follow Damper",Default=1,Min=0,Max=30,Config=W("Circle","FollowTarget","Damper")});I:AddSlider({Label="Snap Distance",Default=5,Min=0,Max=10,Config=W("Circle","FollowTarget","SnapDistance")});end;end
+local function fn35() tbl17 .aE();return function(l,I)local function W(...)return{I,"Fov",...};end;l:AddColor({Row=l:AddToggle({Label="Show Targeting Circle",Config=W("Circle","Visible")}).Row,Gradient="editable",Alpha=true,Config=W("Circle","Stroke","Gradient"),Transparency=W("Circle","Stroke","Transparency")});l:AddSlider({Label="Radius (px)",Min=1,Max=5000,Config=W("Radius")});l:AddSlider({Label="Thickness",Min=0,Max=25,Config=W("Circle","Stroke","Thickness")});l:AddColor({Row=l:AddToggle({Label="Filled",Config=W("Circle","Fill","Enabled")}).Row,Gradient="editable",Alpha=true,Config=W("Circle","Fill","Gradient"),Transparency=W("Circle","Fill","Transparency")});l:AddGroup({Source=l:AddToggle({Label="Animated",Config=W("Circle","Animated","Enabled")})}):AddSlider({Label="Animation Speed (deg/s)",Min=0,Max=360,Config=W("Circle","Animated","Speed")});local I=l:AddGroup({Source=l:AddToggle({Label="Follow Target",Config=W("Circle","FollowTarget","Enabled")})});I:AddSlider({Label="Follow Speed",Default=20,Min=1,Max=50,Config=W("Circle","FollowTarget","Speed")});I:AddSlider({Label="Follow Damper",Default=1,Min=0,Max=30,Config=W("Circle","FollowTarget","Damper")});I:AddSlider({Label="Snap Distance",Default=5,Min=0,Max=10,Config=W("Circle","FollowTarget","SnapDistance")});end;end
 
 tbl17.h1 = function()
 local h1 = tbl17.cache.h1
@@ -59011,6 +59396,8 @@ return h6.c
 end
 end
 do -- h7
+AIM_SLOWDOWN = 0.75
+AIM_MIN_SPEED = 0.25
 local function fn35() tbl17 .aF(); tbl17 .aE();local I,W,N,P,a= tbl17 .dX(), tbl17 .h5(), tbl17 .h6(), tbl17 .h3(), tbl17 .a7();local function l(e,c)N(e,"Enable Aimbot",{"Always","Toggle","Hold"},{"Aimbot"},true);local N,E=c.Options,c.Labels;e:AddMultiDropdown({Label="Activation Rules",Options=P(N),Default=I(a(N)),Config={"Aimbot","ActivationConditions"},Labels=E});e:AddSlider({Label="Reaction Delay (s)",Min=0,Max=2,Step=0.01,Config={"Aimbot","ReactionTime"}});e:AddSlider({Label="Switch Delay (s)",Min=0,Max=2,Step=0.01,Config={"Aimbot","SwitchDelay"}});c={"Lock","Linear","Spring"};table.insert(c,3,"AI");E=e:AddDropdown({Label="Aim Mode",Options=c,Config={"Aimbot","Mode","Type"}});e:AddGroup({Source=E,Option="Linear"}):AddSlider({Label="Linear Speed",Min=0.01,Max=1,Step=0.01,Config={"Aimbot","Mode","Speed"}});e:AddGroup({Source=E,Option="AI"}):AddSlider({Label="AI Speed",Min=0.01,Max=1,Step=0.01,Config={"Aimbot","Mode","Speed"}});e:AddGroup({Source=E,Option="Spring"}):AddSlider({Label="Spring Speed",Min=0.01,Max=1,Step=0.01,Config={"Aimbot","Mode","Speed"}});end;local function I(N)local P=N:AddToggle({Label="Enable Target Lock",Config={"Aimbot","TargetLock","Enabled"}});local a=N:AddKeybind({Row=P.Row,Modes={"Tap"},Default={Key="None",Mode="Tap"},InKeybindList=true,ListLabel="Target Lock",ConfigMap={Key={"Aimbot","TargetLock","Bind"},ShowInList={"Aimbot","TargetLock","BindShowInList"},Invisible={"Aimbot","TargetLock","BindInvisible"}}});a:SetFeatureEnabled(P.Value==true);P:Connect(P.ValueChanged,function(e)a:SetFeatureEnabled(e==true);end);N:AddGroup({Source=P}):AddDropdown({Label="Lock Mode",Options={"ToggleLock","AutoLock","ManualOnly"},Labels={ToggleLock="Toggle Lock",AutoLock="Auto Lock",ManualOnly="Manual Only"},Config={"Aimbot","TargetLock","Mode"}});end;return function(N,P)local a,e=N:AddSection({Title="Activation",Side="left"}),N:AddSection({Title="Target Lock",Side="right"});if P.PinHint~=nil then a:AddLabel({Label=P.PinHint});end;l(a,P.ActivationConditions);I(e);return W(N,"Aimbot",P);end;end
 
 tbl17.h7 = function()
@@ -59142,7 +59529,7 @@ return ih.c
 end
 end
 do -- ii
-local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
+local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
 
 tbl17.ii = function()
 local ii = tbl17.cache.ii
@@ -60203,7 +60590,7 @@ return iu.c
 end
 end
 do -- iv
-local function fn35()local I= tbl17 .bG(); tbl17 .aE();local W= tbl17 .a6();local function l(N,P)local a=I:Get(P);if type(a)=="number"then N:Set(tostring(a),true);end;N:OnChanged(function(a)local e=tonumber(a);if e~=nil and e~=I:Get(P)then I:Set(P,e);end;end);N:Connect(I:GetPropertyChangedSignal(P),function(I)if type(I)=="number"then N:Set(tostring(I),true);end;end);end;local I={{Field="Name",Label="Name",Value={Kind="text",Placeholder="Value"}},{Field="DisplayName",Label="Display Name",Value={Kind="text",Placeholder="Value"}},{Field="Avatar",Label="Avatar",Value={Kind="text",Placeholder="User ID"}},{Field="Winstreak",Label="Winstreak",Value={Kind="number",Placeholder="Value"}},{Field="Level",Label="Level",Value={Kind="number",Placeholder="Value"}},{Field="CasualWins",Label="Casual Wins",Value={Kind="number",Placeholder="Value"}},{Field="RankedWins",Label="Ranked Wins",Value={Kind="number",Placeholder="Value"}},{Field="CasualWinPercent",Label="Casual Win %",Value={Kind="percent",Placeholder="Win %"}},{Field="RankedWinPercent",Label="Ranked Win %",Value={Kind="percent",Placeholder="Win %"}},{Field="RankedElo",Label="Ranked ELO",Value={Kind="number",Placeholder="Value"}},{Field="LeaderboardRank",Label="Leaderboard Rank",Value={Kind="number",Placeholder="Value"}},{Field="FavoriteMap",Label="Favorite Map",Value={Kind="text",Placeholder="Favorite Map"}},{Field="NametagStatus",Label="Nametag Status",Value={Kind="dropdown",Placeholder="Status",Options={"Prime","Contraband"}}},{Field="Influencer",Label="Influencer",Value={Kind="toggle"}},{Field="RobloxEmployee",Label="Roblox Employee",Value={Kind="toggle"}},{Field="NosniyTeam",Label="Nosniy Games Team",Value={Kind="toggle"}}};local N,P=W(I,{{Field="Ping",Label="Ping",Value={Kind="dropdown",Placeholder="Ping Value",Options={"Low","Medium","High"}}},{Field="Keys",Label="Keys",Value={Kind="number",Placeholder="Value"}},{Field="EventCurrency",Label="Event Currency",Value={Kind="number",Placeholder="Value"}}}),I;local function I(a,e,c,E)for p,p in E,nil,nil do local E,T=a:AddToggle({Label=string.format("%s %s",tostring(e),tostring(p.Label)),Config=W(c,{p.Field,"Enabled"})}),p.Value;if T.Kind=="toggle"then continue;end;local e,t=W(c,{p.Field,"Value"}),a:AddGroup({Source=E});if T.Kind=="percent"then t:AddSlider({Label=T.Placeholder,Min=0,Max=100,Step=0.1,Config=e});elseif T.Kind=="number"then l(t:AddTextBox({Label=T.Placeholder}),e);elseif T.Kind=="text"then t:AddTextBox({Label=T.Placeholder,Config=e});elseif T.Kind=="dropdown"then t:AddDropdown({Label=T.Placeholder,Options=T.Options,Config=e});end;end;end;return function(l)local W,a=l:AddMultiSection({Titles={"Local Player","Other Player"},Side="right"});I(W,"Local Player",{"PlayerSpoofer","LocalPlayer"},N);I(a,"Other Player",{"PlayerSpoofer","OtherPlayers"},P);end;end
+local function fn35()local I= tbl17 .bG(); tbl17 .aE();local W= tbl17 .a6();local function l(N,P)local a=I:Get(P);if type(a)=="number"then N:Set(tostring(a),true);end;N:OnChanged(function(a)local e=tonumber(a);if e~=nil and e~=I:Get(P)then I:Set(P,e);end;end);N:Connect(I:GetPropertyChangedSignal(P),function(I)if type(I)=="number"then N:Set(tostring(I),true);end;end);end;local I={{Field="Name",Label="Name",Value={Kind="text",Placeholder="Value"}},{Field="DisplayName",Label="Display Name",Value={Kind="text",Placeholder="Value"}},{Field="Avatar",Label="Avatar",Value={Kind="text",Placeholder="User ID"}},{Field="Winstreak",Label="Winstreak",Value={Kind="number",Placeholder="Value"}},{Field="Level",Label="Level",Value={Kind="number",Placeholder="Value"}},{Field="CasualWins",Label="Casual Wins",Value={Kind="number",Placeholder="Value"}},{Field="RankedWins",Label="Ranked Wins",Value={Kind="number",Placeholder="Value"}},{Field="CasualWinPercent",Label="Casual Win %",Value={Kind="percent",Placeholder="Win %"}},{Field="RankedWinPercent",Label="Ranked Win %",Value={Kind="percent",Placeholder="Win %"}},{Field="RankedElo",Label="Ranked ELO",Value={Kind="number",Placeholder="Value"}},{Field="LeaderboardRank",Label="Leaderboard Rank",Value={Kind="number",Placeholder="Value"}},{Field="FavoriteMap",Label="Favorite Map",Value={Kind="text",Placeholder="Favorite Map"}},{Field="NametagStatus",Label="Nametag Status",Value={Kind="dropdown",Placeholder="Status",Options={"Prime","Contraband"}}},{Field="Influencer",Label="Influencer",Value={Kind="toggle"}},{Field="RobloxEmployee",Label="Roblox Employee",Value={Kind="toggle"}},{Field="NosniyTeam",Label="Nosniy Games Team",Value={Kind="toggle"}}};local N,P=W(I,{{Field="Ping",Label="Ping",Value={Kind="dropdown",Placeholder="Ping Value",Options={"Low","Medium","High"}}},{Field="Fps",Label="FPS",Value={Kind="dropdown",Placeholder="FPS Value",Options={"Low","Mid","High"}}},{Field="Keys",Label="Keys",Value={Kind="number",Placeholder="Value"}},{Field="EventCurrency",Label="Event Currency",Value={Kind="number",Placeholder="Value"}}}),I;local function I(a,e,c,E)for p,p in E,nil,nil do local E,T=a:AddToggle({Label=string.format("%s %s",tostring(e),tostring(p.Label)),Config=W(c,{p.Field,"Enabled"})}),p.Value;if T.Kind=="toggle"then continue;end;local e,t=W(c,{p.Field,"Value"}),a:AddGroup({Source=E});if T.Kind=="percent"then t:AddSlider({Label=T.Placeholder,Min=0,Max=100,Step=0.1,Config=e});elseif T.Kind=="number"then l(t:AddTextBox({Label=T.Placeholder}),e);elseif T.Kind=="text"then t:AddTextBox({Label=T.Placeholder,Config=e});elseif T.Kind=="dropdown"then t:AddDropdown({Label=T.Placeholder,Options=T.Options,Config=e});end;end;end;return function(l)local W,a=l:AddMultiSection({Titles={"Local Player","Other Player"},Side="right"});I(W,"Local Player",{"PlayerSpoofer","LocalPlayer"},N);I(a,"Other Player",{"PlayerSpoofer","OtherPlayers"},P);end;end
 
 tbl17.iv = function()
 local iv = tbl17.cache.iv
@@ -60759,7 +61146,7 @@ return ja.c
 end
 end
 do -- jb
-local function fn35()local I= tbl17 .aB(); tbl17 .gY(); tbl17 .aE();local l={{Label="Up Face",Key="SkyboxUp"},{Label="Down Face",Key="SkyboxDn"},{Label="Front Face",Key="SkyboxFt"},{Label="Back Face",Key="SkyboxBk"},{Label="Left Face",Key="SkyboxLf"},{Label="Right Face",Key="SkyboxRt"}};return function(W,N,P)local function a()P:Dialog({Title="Manage Skyboxes",Description="Add or remove custom skyboxes."},function(P)local e;local c={};P:AddPage({Title="Add a Skybox",Description="Enter a name and six face textures.",Glyph="+",ActionText="Add Skybox",OnAction=function()local E,p=e,{};for T,t in c,nil,nil do p[T]=t.Value;end;local T=N:Add(E.Value,p);if not T.Ok then I.get():Notify(T.Error.Detail);return false;end;E:Set("",true);for E,E in c,nil,nil do E:Set("",true);end;return true;end},function(E)e=E:AddTextBox({Label="Name"});for e,e in l,nil,nil do c[e.Key]=E:AddTextBox({Label=e.Label,Placeholder="Id / Url"});end;end);local l,e;e=P:AddPage({Title="Remove a Skybox",Description="Select a skybox to remove.",Glyph="\226\136\146",ActionText="Remove Skybox",Variant="danger",ActionEnabled=false,Confirmation={Title="Remove selected skybox?",Description=function()local P=l.Value;if P==nil then return"The selected skybox will be permanently removed.";end;return string.format("\"%s\" will be permanently removed.",tostring(P));end,ActionText="Confirm"},OnOpen=function()local P=l;P:SetOptions(N:GetNames());e:SetActionEnabled(P.Value~=nil);end,OnAction=function()local P=l.Value;if P==nil then return false;end;local c=N:Remove(P);if not c.Ok then I.get():Notify(c.Error.Detail);return false;end;return true;end},function(I)local P=I:AddList({Label="Skybox",Options=N:GetNames(),Height=150,Search=true,SelectFirst=false});l=P;P:Connect(P.ValueChanged,function(l)e:SetActionEnabled(l~=nil);end);P:Connect(N.Changed,function(l)P:SetOptions(l);end);end);end);end;local l=W:AddGroup({Source=W:AddToggle({Label="Enable Skybox",Config={"Skybox","Enabled"}})}):AddDropdown({Label="Preset",Options=N:GetNames(),Config={"Skybox","Preset"}});W:AddButton({Label="Manage Skyboxes",OnClick=a});l:Connect(N.Changed,function(I)l:SetOptions(I);end);end;end
+local function fn35()local I= tbl17 .aB(); tbl17 .gY(); tbl17 .aE();local l={{Label="Up Face",Key="SkyboxUp"},{Label="Down Face",Key="SkyboxDn"},{Label="Front Face",Key="SkyboxFt"},{Label="Back Face",Key="SkyboxBk"},{Label="Left Face",Key="SkyboxLf"},{Label="Right Face",Key="SkyboxRt"}};return function(W,N,P)local function a()P:Dialog({Title="Manage Skyboxes",Description="Add or remove custom skyboxes."},function(P)local e;local c={};P:AddPage({Title="Add a Skybox",Description="Enter a name and six face textures.",Glyph="+",ActionText="Add Skybox",OnAction=function()local E,p=e,{};for T,t in pairs(c) do p[T]=t.Value;end;local T=N:Add(E.Value,p);if not T.Ok then I.get():Notify(T.Error.Detail);return false;end;E:Set("",true);for _,E in pairs(c) do E:Set("",true);end;return true;end},function(E)e=E:AddTextBox({Label="Name"});for _,e in ipairs(l) do c[e.Key]=E:AddTextBox({Label=e.Label,Placeholder="Id / Url"});end;end);local l,e;e=P:AddPage({Title="Remove a Skybox",Description="Select a skybox to remove.",Glyph="\226\136\146",ActionText="Remove Skybox",Variant="danger",ActionEnabled=false,Confirmation={Title="Remove selected skybox?",Description=function()local P=l.Value;if P==nil then return"The selected skybox will be permanently removed.";end;return string.format("\"%s\" will be permanently removed.",tostring(P));end,ActionText="Confirm"},OnOpen=function()local P=l;P:SetOptions(N:GetNames());e:SetActionEnabled(P.Value~=nil);end,OnAction=function()local P=l.Value;if P==nil then return false;end;local c=N:Remove(P);if not c.Ok then I.get():Notify(c.Error.Detail);return false;end;return true;end},function(I)local P=I:AddList({Label="Skybox",Options=N:GetNames(),Height=150,Search=true,SelectFirst=false});l=P;P:Connect(P.ValueChanged,function(l)e:SetActionEnabled(l~=nil);end);P:Connect(N.Changed,function(l)P:SetOptions(l);end);end);end);end;local l=W:AddGroup({Source=W:AddToggle({Label="Enable Skybox",Config={"Skybox","Enabled"}})}):AddDropdown({Label="Preset",Options=N:GetNames(),Config={"Skybox","Preset"}});W:AddButton({Label="Manage Skyboxes",OnClick=a});l:Connect(N.Changed,function(I)l:SetOptions(I);end);end;end
 
 tbl17.jb = function()
 local jb = tbl17.cache.jb
@@ -61910,6 +62297,192 @@ end
 return jr.c
 end
 end
+do -- jrFps
+local function fn35()
+local v115 = tbl17.bG()
+local v116 = tbl17.k()
+local v117 = tbl17.bY()
+
+-- realistic fake framerates: each preset wanders around a mean, eases between
+-- targets, and now and then dips, so the value never sits at one number
+local PRESETS = {
+Low = { mean = 36, sd = 5, lo = 24, hi = 48, dip = 0.10 },
+Mid = { mean = 62, sd = 4, lo = 52, hi = 75, dip = 0.07 },
+High = { mean = 144, sd = 6, lo = 115, hi = 165, dip = 0.06 },
+}
+local rng = Random.new()
+
+local function gauss()
+local u1, u2 = math.max(rng:NextNumber(), 1e-6), rng:NextNumber()
+return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+end
+
+-- state shared across script reloads so the namecall hook is only installed once
+local env = getgenv()
+local shared = env.__KiciaFpsSpoof
+if shared == nil then
+shared = { active = false, physics = nil, hooked = false, owner = nil }
+env.__KiciaFpsSpoof = shared
+end
+
+local function installPhysicsHook()
+if shared.hooked then return true end
+local hookmetamethod = K.fn("hookmetamethod")
+local getnamecallmethod = K.fn("getnamecallmethod")
+if hookmetamethod == nil or getnamecallmethod == nil then return false end
+local checkcaller = K.fn("checkcaller")
+local wrap = K.fn("newcclosure") or function(f) return f end
+local ok = pcall(function()
+local old
+old = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+if shared.active and shared.physics ~= nil and self == workspace and getnamecallmethod() == "GetRealPhysicsFPS" and (checkcaller == nil or not checkcaller()) then
+return shared.physics()
+end
+return old(self, ...)
+end))
+end)
+shared.hooked = ok
+return ok
+end
+
+local index2 = {}
+index2.__index = index2
+
+index2.new = function()
+local obj = setmetatable({
+_trove = v116.new(),
+_preset = "Mid",
+_enabled = false,
+_attached = false,
+_cur = 62,
+_target = 62,
+_nextAt = 0,
+_evalAt = 0,
+_value = 62,
+_restores = {},
+}, index2)
+obj:_Initialize()
+return obj
+end
+
+index2._Sample = function(arg)
+local now = os.clock()
+if now - arg._evalAt < 0.016 then return arg._value end
+local p = PRESETS[arg._preset] or PRESETS.Mid
+local dt = math.clamp(now - arg._evalAt, 0, 0.5)
+arg._evalAt = now
+
+if now >= arg._nextAt then
+local t = p.mean + gauss() * p.sd
+if rng:NextNumber() < p.dip then
+t = p.lo + (p.mean - p.lo) * rng:NextNumber() * 0.4
+end
+arg._target = math.clamp(t, p.lo, p.hi)
+arg._nextAt = now + rng:NextNumber(0.3, 1.1)
+end
+
+arg._cur = arg._cur + (arg._target - arg._cur) * (1 - math.exp(-dt * 7))
+arg._value = math.clamp(arg._cur + rng:NextNumber(-0.6, 0.6), p.lo - 4, p.hi)
+return arg._value
+end
+
+-- wrap any game utility getter that reads the framerate (GetFPS, GetFramerate, ...)
+index2._AttachUtility = function(arg)
+pcall(function()
+local util = tbl17.aS().Utility
+local tables = {}
+if type(util) == "table" then tables[#tables + 1] = util end
+local mt = getmetatable(util)
+local idx = type(mt) == "table" and rawget(mt, "__index") or nil
+if type(idx) == "table" then tables[#tables + 1] = idx end
+
+for _, tbl in ipairs(tables) do
+for name, fn in pairs(tbl) do
+if type(name) == "string" and type(fn) == "function" then
+local lower = string.lower(name)
+if string.sub(lower, 1, 3) == "get" and (string.find(lower, "fps", 1, true) or string.find(lower, "framerate", 1, true)) then
+rawset(tbl, name, function(...)
+if arg._enabled then return math.floor(arg:_Sample() + 0.5) end
+return fn(...)
+end)
+arg._restores[#arg._restores + 1] = function() rawset(tbl, name, fn) end
+end
+end
+end
+end
+end)
+end
+
+index2._Enable = function(arg)
+arg._enabled = true
+shared.owner = arg
+shared.physics = function()
+-- physics FPS is capped at ~60 in Roblox, so keep it believable for any preset
+local v = arg:_Sample()
+if v >= 60 then return 60 - rng:NextNumber(0, 0.12) end
+return v
+end
+shared.active = true
+
+if not arg._attached then
+arg._attached = true
+arg:_AttachUtility()
+local physicsHooked = installPhysicsHook()
+if #arg._restores == 0 and not physicsHooked then
+warn("[Kicia Rebuild] FPS spoof: no hook point available (executor missing hookmetamethod and no game FPS getter found)")
+end
+end
+end
+
+index2._Disable = function(arg)
+arg._enabled = false
+if shared.owner == arg then
+shared.active = false
+shared.physics = nil
+shared.owner = nil
+end
+for _, undo in ipairs(arg._restores) do pcall(undo) end
+arg._restores = {}
+arg._attached = false
+end
+
+index2._Initialize = function(arg)
+local function apply()
+local cfg = v115.Data.PlayerSpoofer.LocalPlayer.Fps
+if cfg == nil then return end
+local preset = PRESETS[cfg.Value] ~= nil and cfg.Value or "Mid"
+if preset ~= arg._preset then
+arg._preset = preset
+arg._cur = PRESETS[preset].mean
+arg._target = PRESETS[preset].mean
+arg._nextAt = 0
+end
+if cfg.Enabled then arg:_Enable() else arg:_Disable() end
+end
+
+v117(arg._trove, "Fps", apply, { "LocalPlayer" })
+apply()
+end
+
+index2.Destroy = function(arg)
+arg:_Disable()
+arg._trove:Destroy()
+end
+
+return index2
+end
+
+tbl17.jrFps = function()
+local jrFps = tbl17.cache.jrFps
+
+if not jrFps then
+jrFps = { c = fn35() }
+tbl17.cache.jrFps = jrFps
+end
+
+return jrFps.c
+end
+end
 do -- player data dump (helper for building the stat spoofer)
 --  Run  getgenv().KiciaDumpData()  in your executor (with every spoof turned off).
 --  It writes the structure of your player data to kiciarebuild/player_data_dump.txt
@@ -61920,6 +62493,41 @@ getgenv().KiciaDumpData = function()
         local current = controller.CurrentData
         local data = current and current.Data
         if type(data) ~= "table" then error("player data isn't loaded yet - join a lobby first") end
+
+        -- a spoofer may have wrapped the data in an empty proxy table; dig out the real one
+        local function entryCount(t)
+            local n = 0
+            for _ in pairs(t) do n += 1 end
+            return n
+        end
+        if entryCount(data) == 0 then
+            local mt = getmetatable(data)
+            local idx = type(mt) == "table" and rawget(mt, "__index") or nil
+            if type(idx) == "function" then
+                local ups = {}
+                if debug.getupvalues then
+                    local okAll, all = pcall(debug.getupvalues, idx)
+                    if okAll and type(all) == "table" then ups = all end
+                end
+                if next(ups) == nil and debug.getupvalue then
+                    for i = 1, 12 do
+                        local okOne, a, b = pcall(debug.getupvalue, idx, i)
+                        if okOne then ups[#ups + 1] = (type(a) == "string" and b ~= nil) and b or a end
+                    end
+                end
+                local best, bestCount = nil, 0
+                for _, v in pairs(ups) do
+                    if type(v) == "table" and rawget(v, "_spoofedDataByField") == nil then
+                        local n = entryCount(v)
+                        if n > bestCount then best, bestCount = v, n end
+                    end
+                end
+                if best ~= nil then data = best end
+            end
+        end
+        if entryCount(data) == 0 then
+            error("player data looks empty - your executor may not support debug.getupvalues")
+        end
 
         local lines, seen = {}, {}
         local function show(v)
@@ -61967,6 +62575,48 @@ getgenv().KiciaDumpData = function()
         end
     end)
     if not ok then warn("[Kicia Rebuild] data dump failed: " .. tostring(err)) end
+end
+end
+do -- range diagnostics
+--  Run  getgenv().KiciaDumpRange()  while standing on the shooting range.
+--  Prints what the script sees, so bot targeting can be checked.
+getgenv().KiciaDumpRange = function()
+local lines = {}
+local function add(s) lines[#lines + 1] = s end
+pcall(function()
+local reg = getgenv().KiciaRegistry
+add("registry found: " .. tostring(reg ~= nil))
+if reg ~= nil then
+add("registry Enemies/Dummies/Targets: " .. #reg.Enemies .. " / " .. #reg.Dummies .. " / " .. #reg.Targets)
+local localState = reg._localFighterState
+add("local EnvironmentId: " .. tostring(localState and localState.EnvironmentId))
+end
+end)
+local found = {}
+local function consider(inst)
+if (inst.Name == "Dummy" or inst.Name == "Target") and inst:IsA("Model") then
+found[#found + 1] = inst
+end
+end
+for _, child in workspace:GetDescendants() do
+if #found >= 25 then break end
+consider(child)
+end
+add("Dummy/Target models in workspace: " .. #found)
+for i, m in found do
+local hum = m:FindFirstChildOfClass("Humanoid")
+add(string.format("  %s | %s | humanoid=%s | EnvironmentID=%s | parts=%d",
+m:GetFullName(), m.Name, tostring(hum ~= nil), tostring(m:GetAttribute("EnvironmentID")), #m:GetChildren()))
+end
+local text = table.concat(lines, "\n")
+local writefile_, makefolder_, isfolder_ = K.fn("writefile"), K.fn("makefolder"), K.fn("isfolder")
+if writefile_ then
+if makefolder_ and isfolder_ and not isfolder_("kiciarebuild") then pcall(makefolder_, "kiciarebuild") end
+writefile_("kiciarebuild/range_dump.txt", text)
+print("[Kicia Rebuild] range dump written to workspace/kiciarebuild/range_dump.txt")
+else
+print(text)
+end
 end
 end
 do -- js
@@ -62326,6 +62976,7 @@ local v115 = tbl17.cn()
 local v116 = tbl17.co()
 local v117 = tbl17.jv()
 local set = tbl17.cp().set
+local get = tbl17.cp().get
 local v118 = tbl17.bG()
 tbl17.c_()
 tbl17.cF()
@@ -62358,8 +63009,10 @@ local v129 = v121.new(arg2, arg, aimbot.TargetConditions, aimbot.TargetHitboxes[
 local tbl18 = {
 _trove = flickbot,
 _playerContext = arg2,
-_targetSelection = v122.new(v129, v115.buildMeasure(aimbot.Fov.Radius, aimbot.TargetConditions.WithinFov), v126),
+_targetSelection = v122.new(v129, v115.buildMeasure(data.Flickbot.FovRadius or aimbot.Fov.Radius, aimbot.TargetConditions.WithinFov), v126),
 _state = "Idle",
+_pending = false,
+_retryAt = 0,
 _selected = nil,
 _trajectory = nil,
 _trajectoryIndex = v86[63],
@@ -62378,7 +63031,7 @@ end))
 
 local v130 = v125(arg2, flickbot, "features.Aimbot", v129, function() return data.Aimbot.TargetHitboxes end)
 local function fn37(selection) tbl18._targetSelection:SetHitboxSelectionMode(v115.buildHitboxSelectionMode(selection)) end
-flickbot:Connect(v118:GetPropertyChangedSignal({ "Aimbot", "Fov" }), function(f) tbl18._targetSelection:SetMeasure(v115.buildMeasure(f.Radius, data.Aimbot.TargetConditions.WithinFov)) end)
+flickbot:Connect(v118:GetPropertyChangedSignal({ "Flickbot", "FovRadius" }), function(r) tbl18._targetSelection:SetMeasure(v115.buildMeasure(r, data.Aimbot.TargetConditions.WithinFov)) end)
 flickbot:Connect(v118:GetPropertyChangedSignal({ "Aimbot", "TargetConditions" }), function(c)
 v129:SetConditions(c)
 tbl18._targetSelection:SetMeasure(v115.buildMeasure(data.Aimbot.Fov.Radius, c.WithinFov))
@@ -62393,6 +63046,7 @@ end
 index2._OnKeybindChanged = function(arg, arg2)
 if not arg2 then
 arg._isEnabledHeld = false
+arg._pending = false
 return
 end
 
@@ -62401,6 +63055,7 @@ return
 end
 arg._isEnabledHeld = true
 if arg._state ~= "Idle" then
+arg._pending = true -- remember the press; fire as soon as the flickbot is free
 return
 end
 arg:_StartFlick()
@@ -62427,6 +63082,7 @@ for k, v134 in v133:Generate(v132.X, v132.Y, v131.X, v131.Y), nil, nil do
 trajectory[k] = { Direction = currentCamera:ViewportPointToRay(v134.X, v134.Y).Direction, T = v134.T }
 end
 
+arg._originRotation = get()
 arg._trajectory = trajectory
 arg._trajectoryIndex = 1
 arg._elapsedMs = v86[186]
@@ -62475,23 +63131,64 @@ end
 return v129.Direction:Lerp(v130.Direction, n33), false
 end
 
+-- after the flick (and shot) swing the view back to where the crosshair started
+index2._BeginReturn = function(arg)
+if arg._originRotation == nil then
+arg:_FinishToCooldown()
+return
+end
+
+local flickbot = v118.Data.Flickbot
+arg._returnFrom = get()
+arg._returnElapsed = 0
+arg._returnHold = 0.04 -- stay on target a moment so the shot registers
+arg._returnDuration = math.max(0.06, ((flickbot.FlickDuration or 100) / 1000) * 0.8)
+arg._state = "Returning"
+end
+
+index2._UpdateReturn = function(arg, dt)
+if arg._returnHold > 0 then
+arg._returnHold = arg._returnHold - dt
+return
+end
+
+arg._returnElapsed = arg._returnElapsed + dt
+local alpha = math.clamp(arg._returnElapsed / arg._returnDuration, 0, 1)
+local eased = alpha * alpha * (3 - 2 * alpha)
+local from, to = arg._returnFrom, arg._originRotation
+-- take the short way around for yaw
+local dyaw = ((to.Y - from.Y + math.pi) % (2 * math.pi)) - math.pi
+set(Vector2.new(from.X + (to.X - from.X) * eased, from.Y + dyaw * eased))
+
+if alpha >= 1 then
+arg._originRotation = nil
+arg:_FinishToCooldown()
+end
+end
+
 index2.Update = function(arg, arg2)
 local state = arg._state
+
+if state == "Idle" and (arg._pending or arg._isEnabledHeld) then
+local now = os.clock()
+if now >= arg._retryAt then
+arg._retryAt = now + 0.05 -- don't re-run target selection every frame when nothing is in range
+arg._pending = false
+arg:_StartFlick()
+end
+end
 
 if state == "Flicking" then
 local selected = arg._selected
 local trajectory = arg._trajectory
 
 if selected == nil or trajectory == nil then
-arg:_FinishToCooldown()
-if not flag2 then
-return
-end
+arg:_BeginReturn()
 return
 end
 
 if selected.Part.Parent == nil then
-arg:_FinishToCooldown()
+arg:_BeginReturn()
 return
 end
 local unit, v129 = arg:_SampleTrajectory(trajectory, arg2)
@@ -62510,7 +63207,7 @@ if flickbot.Shoot then
 arg._state = "PostShot"
 arg._timer = flickbot.ShotDelay / 1000
 else
-arg:_FinishToCooldown()
+arg:_BeginReturn()
 end
 end
 elseif state == "PostShot" then
@@ -62518,8 +63215,10 @@ arg._timer = arg._timer - arg2
 
 if arg._timer <= 0 then
 arg:_FireShot()
-arg:_FinishToCooldown()
+arg:_BeginReturn()
 end
+elseif state == "Returning" then
+arg:_UpdateReturn(arg2)
 elseif state == "Cooldown" then
 arg._timer = arg._timer - arg2
 
@@ -66757,6 +67456,7 @@ local v195 = tbl17.jp()
 local v196 = v147:Add(v194.new())
 v147:Add(v195.new(playerRegistry, v192:Reserve(), v193, v196))
 v147:Add(tbl17.jr().new())
+v147:Add(tbl17.jrFps().new())
 v147:Add(tbl17.js().new(v193))
 v147:Add(tbl17.jt().new(v193))
 v147:Add(tbl17.jUW().new(v193))
@@ -66765,6 +67465,8 @@ local v198 = v147:Add(v148.new(v190, playerTags))
 local v199 = v147:Add(v164.new(v190))
 v185(storeProfiles, v147, v199)
 local v200 = v147:Add(v138.new(v190, v199))
+pcall(function() v199.EnemyRegistry = v200 end)
+getgenv().KiciaRegistry = v200
 local v201 = v147:Add(v183.new(v199, v200))
 local v202 = v147:Add(v130.new(v199))
 local v203 = v147:Add(v176.new(v134.TextIndicatorList))
@@ -67058,6 +67760,21 @@ function K.Unload()
     for _, f in ipairs(K.cleanups) do pcall(f) end
     pcall(function() GlobalTrove:Destroy() end)
     if getgenv().KiciaRebuild == K then getgenv().KiciaRebuild = nil end
+end
+
+-- Leaving for another server: take our hooks out of the game first. Teleporting
+-- while game functions are still patched can hard-crash the client. The queued
+-- re-run (or your autoexec) loads everything again in the next server.
+-- Set getgenv().KiciaNoTeleportUnload = true to turn this off.
+do
+    local conn
+    conn = player.OnTeleport:Connect(function(state)
+        if getgenv().KiciaNoTeleportUnload or K.destroyed then return end
+        if state ~= Enum.TeleportState.Started and state ~= Enum.TeleportState.InProgress then return end
+        K.leaving = true
+        pcall(K.Unload)
+    end)
+    K.onUnload(function() if conn then conn:Disconnect() end end)
 end
 
 tbl17.j1()(boot)
