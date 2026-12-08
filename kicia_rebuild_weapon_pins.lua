@@ -19922,7 +19922,7 @@ return bd.c
 end
 end
 do -- be
-local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150}};PF(R.Ragebot);PF(R.Flickbot);return R;end
+local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150,ActivationConditions={NotReloading=true,ScopedIn=false}}};PF(R.Ragebot);PF(R.Flickbot);return R;end
 
 tbl17.be = function()
 local be = tbl17.cache.be
@@ -59529,7 +59529,7 @@ return ih.c
 end
 end
 do -- ii
-local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
+local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddMultiDropdown({Label="Activation Rules",Options={"NotReloading","ScopedIn"},Labels={NotReloading="Not Reloading",ScopedIn="Scoped In"},Config={"Flickbot","ActivationConditions"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
 
 tbl17.ii = function()
 local ii = tbl17.cache.ii
@@ -63061,7 +63061,27 @@ end
 arg:_StartFlick()
 end
 
+-- true when the activation rules say the flick must not run right now
+index2._ActivationBlocked = function(arg)
+local cond = v118.Data.Flickbot.ActivationConditions
+if cond == nil or (not cond.NotReloading and not cond.ScopedIn) then
+return false
+end
+local inner = arg._playerContext ~= nil and arg._playerContext.Inner or nil
+if inner == nil then
+return true
+end
+local equipped = inner.ItemBehaviors:GetEquipped()
+if equipped == nil or equipped.__type ~= "Gun" then
+return true
+end
+return tbl17.dd()(equipped, cond)
+end
+
 index2._StartFlick = function(arg)
+if arg:_ActivationBlocked() then
+return
+end
 local currentCamera = v128.CurrentCamera
 local v129, v130 = arg._targetSelection:SelectBest(nil)
 if v129 == nil or v130 == nil then
