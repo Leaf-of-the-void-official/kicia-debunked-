@@ -63087,22 +63087,39 @@ local v129, v130 = arg._targetSelection:SelectBest(nil)
 if v129 == nil or v130 == nil then
 return
 end
--- headshot chance: this flick aims at the head with that % chance, otherwise the normal pick is kept
+-- where this flick lands: head with HeadshotPercent%, otherwise a random body part
+local randomBody = false
 do
 local headPct = v118.Data.Flickbot.HeadshotPercent or 0
 local parts = v129.Character ~= nil and v129.Character.State ~= nil and v129.Character.State.TargetPartsByName or nil
-if headPct > 0 and parts ~= nil and math.random() * 100 < headPct then
-local head = parts.HitboxHead or parts.HitboxHeadSmall
-if head ~= nil then
+local head = parts and (parts.HitboxHead or parts.HitboxHeadSmall) or nil
+if headPct > 0 and head ~= nil and math.random() * 100 < headPct then
 v130 = head
+else
+local model = v130.Parent
+local list = {}
+if model ~= nil and model:IsA("Model") then
+for _, d in model:GetDescendants() do
+if d:IsA("BasePart") and d.Transparency < 1 and not string.find(string.lower(d.Name), "head") and d:FindFirstAncestorOfClass("Accessory") == nil and d:FindFirstAncestorOfClass("Tool") == nil then
+table.insert(list, d)
+end
+end
+end
+if #list > 0 then
+v130 = list[math.random(#list)]
+randomBody = true
 end
 end
 end
 local selected = { Target = v129, Part = v130 }
--- aim point: the part's center, or the surface point nearest the crosshair
+-- aim point: a random point on the random body part, or center/closest for headshots
 local aimWorld = v130.Position
 pcall(function()
-if v118.Data.Flickbot.AimPoint == "Closest" then
+if randomBody then
+local s = v130.Size
+local off = Vector3.new((math.random() - 0.5) * s.X, (math.random() - 0.5) * s.Y, (math.random() - 0.5) * s.Z)
+aimWorld = v130:GetClosestPointOnSurface(v130.CFrame:PointToWorldSpace(off))
+elseif v118.Data.Flickbot.AimPoint == "Closest" then
 local origin = currentCamera.CFrame.Position
 local depth = (v130.Position - origin).Magnitude
 aimWorld = v130:GetClosestPointOnSurface(origin + currentCamera.CFrame.LookVector * depth)
