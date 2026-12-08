@@ -19922,7 +19922,7 @@ return bd.c
 end
 end
 do -- be
-local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150,ActivationConditions={NotReloading=true,ScopedIn=false},ReturnSpeed=88,ReturnOvershoot=0}};PF(R.Ragebot);PF(R.Flickbot);return R;end
+local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150,ActivationConditions={NotReloading=true,ScopedIn=false},ReturnSpeed=88,ReturnOvershoot=0,HeadshotPercent=0,AimPoint="Center"}};PF(R.Ragebot);PF(R.Flickbot);return R;end
 
 tbl17.be = function()
 local be = tbl17.cache.be
@@ -59529,7 +59529,7 @@ return ih.c
 end
 end
 do -- ii
-local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddSlider({Label="Return Overshoot (%)",Min=-100,Max=100,Config={"Flickbot","ReturnOvershoot"}});N:AddSlider({Label="Return Speed (ms)",Min=10,Max=500,Config={"Flickbot","ReturnSpeed"}});N:AddMultiDropdown({Label="Activation Rules",Options={"NotReloading","ScopedIn"},Labels={NotReloading="Not Reloading",ScopedIn="Scoped In"},Config={"Flickbot","ActivationConditions"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
+local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddSlider({Label="Headshot (%)",Min=0,Max=100,Config={"Flickbot","HeadshotPercent"}});N:AddDropdown({Label="Aim Point",Options={"Center","Closest"},Config={"Flickbot","AimPoint"}});N:AddSlider({Label="Headshot %",Min=0,Max=100,Config={"Flickbot","HeadshotPercent"}});N:AddSlider({Label="Return Overshoot (%)",Min=-100,Max=100,Config={"Flickbot","ReturnOvershoot"}});N:AddSlider({Label="Return Speed (ms)",Min=10,Max=500,Config={"Flickbot","ReturnSpeed"}});N:AddMultiDropdown({Label="Activation Rules",Options={"NotReloading","ScopedIn"},Labels={NotReloading="Not Reloading",ScopedIn="Scoped In"},Config={"Flickbot","ActivationConditions"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
 
 tbl17.ii = function()
 local ii = tbl17.cache.ii
@@ -63087,8 +63087,34 @@ local v129, v130 = arg._targetSelection:SelectBest(nil)
 if v129 == nil or v130 == nil then
 return
 end
+-- headshot chance: this flick aims at the head with that % chance, otherwise the normal pick is kept
+do
+local headPct = v118.Data.Flickbot.HeadshotPercent or 0
+local parts = v129.Character ~= nil and v129.Character.State ~= nil and v129.Character.State.TargetPartsByName or nil
+if headPct > 0 and parts ~= nil and math.random() * 100 < headPct then
+local head = parts.HitboxHead or parts.HitboxHeadSmall
+if head ~= nil then
+v130 = head
+end
+end
+end
 local selected = { Target = v129, Part = v130 }
-local v131 = fn36(v130)
+-- aim point: the part's center, or the surface point nearest the crosshair
+local aimWorld = v130.Position
+pcall(function()
+if v118.Data.Flickbot.AimPoint == "Closest" then
+local origin = currentCamera.CFrame.Position
+local depth = (v130.Position - origin).Magnitude
+aimWorld = v130:GetClosestPointOnSurface(origin + currentCamera.CFrame.LookVector * depth)
+end
+end)
+local v131 = nil
+do
+local screen = currentCamera:WorldToViewportPoint(aimWorld)
+if screen.Z > 0 then
+v131 = Vector2.new(screen.X, screen.Y)
+end
+end
 if v131 == nil then
 return
 end
