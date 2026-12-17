@@ -63664,11 +63664,11 @@ index2.new = function(arg)
 return setmetatable({ _partGlue = arg, _shootLock = v116.new() }, index2)
 end
 
--- random close spot around the target's head (1.5 to 3 studs out)
+-- random spot on the target's head (0.3 to 0.8 studs from the head center)
 index2._NearHead = function(arg, headPos)
-local r = 1.5 + math.random() * 1.5
+local r = 0.3 + math.random() * 0.5
 local a = math.random() * math.pi * 2
-return headPos + Vector3.new(math.cos(a) * r, (math.random() - 0.5), math.sin(a) * r)
+return headPos + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r)
 end
 
 -- knife: a spot 7 studs behind the target, at head height
@@ -63690,7 +63690,7 @@ local v120 = arg._partGlue:Acquire(arg5, hitboxHead)
 local n
 
 if flag19 then
-n = arg:_NearHead(hitboxHead.Position)
+n = (function(p) local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
@@ -63811,13 +63811,13 @@ arg._gluedOurPart = gluedOurPart
 local n
 
 if flag19 then
-n = arg:_NearHead(hitboxHead.Position)
+n = (function(p) local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
 
 if arg4.Name == "Knife" then
-n = arg:_BehindTarget(aliveState, hitboxHead, flag19)
+n = (function(root, head, standing) local b = Vector3.new(root.Position.X, head.Position.Y, root.Position.Z) - root.CFrame.LookVector * 7 if standing then return b end return CFrame.lookAt(b, head.Position) end)(aliveState.RootPart, hitboxHead, flag19)
 end
 local v121, v122, v123 = aliveState.RootPart.CFrame:ToOrientation()
 local n33 = flag19 and -1.5707963267948966 or 1.5707963267948966
