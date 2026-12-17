@@ -63686,23 +63686,6 @@ index2.new = function(arg)
 return setmetatable({ _partGlue = arg, _shootLock = v116.new() }, index2)
 end
 
--- random spot on the target's head (0.3 to 0.8 studs from the head center)
-index2._NearHead = function(arg, headPos)
-local r = 0.3 + math.random() * 0.5
-local a = math.random() * math.pi * 2
-return headPos + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r)
-end
-
--- knife: a spot 7 studs behind the target, at head height
-index2._BehindTarget = function(arg, aliveState, headHitbox, standing)
-local root = aliveState.RootPart
-local behind = Vector3.new(root.Position.X, headHitbox.Position.Y, root.Position.Z) - root.CFrame.LookVector * 7
-if standing then
-return behind
-end
-return CFrame.lookAt(behind, headHitbox.Position)
-end
-
 index2.Plan = function(arg, arg2, arg3, arg4, arg5, arg6)
 local hitboxHead = arg3.AliveState.HitboxHead
 local flag19 = v117(arg3.FighterState) ~= "Below"
