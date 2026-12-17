@@ -48,6 +48,25 @@ end
 local K = { connections = {}, cleanups = {}, destroyed = false }
 getgenv().KiciaRebuild = K
 
+-- Reload on the spot: runs the loader again. The startup code unloads the old copy first.
+-- Uses getgenv().KiciaReloadUrl (GitHub) if set, otherwise kiciarebuild/KiciaRebuild.lua.
+getgenv().KiciaReloadNow = function()
+    task.defer(function()
+        local url = getgenv().KiciaReloadUrl
+        local isf = K.fn("isfile")
+        local ok, err
+        if type(url) == "string" and url ~= "" then
+            ok, err = pcall(function() loadstring(game:HttpGet(url))() end)
+        elseif isf and isf("kiciarebuild/KiciaRebuild.lua") then
+            ok, err = pcall(function() loadstring(readfile("kiciarebuild/KiciaRebuild.lua"))() end)
+        else
+            warn("[Kicia Rebuild] reload: set getgenv().KiciaReloadUrl or save the script to kiciarebuild/KiciaRebuild.lua")
+            return
+        end
+        if not ok then warn("[Kicia Rebuild] reload failed: " .. tostring(err)) end
+    end)
+end
+
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18047,7 +18066,9 @@ fn38(arg, arg3, v123)
 local v124 = fn39(arg, arg4, arg3, arg2, arg5)
 fn40(v121:AddSection({ Title = "Startup", Side = "left" }), arg, arg7)
 fn41(v121:AddSection({ Title = "Notifications", Side = "right" }), arg6)
-v121:AddSection({ Title = v86[199], Side = "right" }):AddButton({ Label = "Unload KiciaHook", Confirm = true, OnClick = arg4.Unload })
+local unloadSection = v121:AddSection({ Title = v86[199], Side = "right" })
+unloadSection:AddButton({ Label = "Unload KiciaHook", Confirm = true, OnClick = arg4.Unload })
+unloadSection:AddButton({ Label = "Reload KiciaHook", Confirm = true, OnClick = function() local f = getgenv().KiciaReloadNow if f then f() end end })
 return { General = { Page = v120, Grid = v121 }, ConfigProfiles = { Page = v122, Grid = v123 }, Theme = v124 }
 end
 end
