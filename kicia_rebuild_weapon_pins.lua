@@ -63711,7 +63711,7 @@ local v120 = arg._partGlue:Acquire(arg5, hitboxHead)
 local n
 
 if flag19 then
-n = (function(p) local r = 1 + math.random() * 1 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(v120 + v119)
+n = (function(p) local r = (arg4.Name == "Knife" and 2.5 or 1) + math.random() * 1 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(v120 + v119)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
@@ -63832,14 +63832,11 @@ arg._gluedOurPart = gluedOurPart
 local n
 
 if flag19 then
-n = (function(p) local r = 1 + math.random() * 1 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(v120 + v119)
+n = (function(p) local r = (arg4.Name == "Knife" and 2.5 or 1) + math.random() * 1 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(v120 + v119)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
 
-if arg4.Name == "Knife" and not getgenv().KiciaNoKnifeBehind then
-n = (function(root, head, standing) local now = os.clock() local s = arg._knifeSpot if s == nil or now >= s.Until then s = { Until = now + 0.6, A = math.random() * 2 * math.pi, D = 5.5 + math.random() * 1.5 } arg._knifeSpot = s end local b = Vector3.new(root.Position.X + math.cos(s.A) * s.D, head.Position.Y, root.Position.Z + math.sin(s.A) * s.D) if standing then return CFrame.new(b) end return CFrame.lookAt(b, head.Position) end)(aliveState.RootPart, hitboxHead, flag19)
-end
 local v121, v122, v123 = aliveState.RootPart.CFrame:ToOrientation()
 local n33 = flag19 and -1.5707963267948966 or 1.5707963267948966
 local v124 = (flag19 and { tbl18 } or { tbl20 })[1]
