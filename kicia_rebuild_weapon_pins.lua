@@ -63816,7 +63816,7 @@ arg._gluedOurPart = gluedOurPart
 local n
 
 if flag19 then
-n = (function(p) local rg = (arg4.Name == "Knife" and ragebot.KnifeRange or ragebot.GunRange) or 1 local r = math.max(1, rg) * (0.75 + math.random() * 0.25) local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(v120 + v119)
+n = (function(p) local now = os.clock() local pp = typeof(p) == "CFrame" and p.Position or p local s = arg._nearSpot if s == nil or now >= s.Until or (s.Head - pp).Magnitude > 0.05 then local rg = (arg4.Name == "Knife" and ragebot.KnifeRange or ragebot.GunRange) or 1 local r = math.max(1, rg) * (0.75 + math.random() * 0.25) local a = math.random() * math.pi * 2 s = { Until = now + 0.6, Head = pp, Offset = Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) } arg._nearSpot = s end return p + s.Offset end)(v120 + v119)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
