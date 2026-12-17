@@ -48,6 +48,25 @@ end
 local K = { connections = {}, cleanups = {}, destroyed = false }
 getgenv().KiciaRebuild = K
 
+-- Reload on the spot: runs the loader again. The startup code unloads the old copy first.
+-- Uses getgenv().KiciaReloadUrl (GitHub) if set, otherwise kiciarebuild/KiciaRebuild.lua.
+getgenv().KiciaReloadNow = function()
+    task.defer(function()
+        local url = getgenv().KiciaReloadUrl
+        local isf = K.fn("isfile")
+        local ok, err
+        if type(url) == "string" and url ~= "" then
+            ok, err = pcall(function() loadstring(game:HttpGet(url))() end)
+        elseif isf and isf("kiciarebuild/KiciaRebuild.lua") then
+            ok, err = pcall(function() loadstring(readfile("kiciarebuild/KiciaRebuild.lua"))() end)
+        else
+            warn("[Kicia Rebuild] reload: set getgenv().KiciaReloadUrl or save the script to kiciarebuild/KiciaRebuild.lua")
+            return
+        end
+        if not ok then warn("[Kicia Rebuild] reload failed: " .. tostring(err)) end
+    end)
+end
+
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -18047,7 +18066,9 @@ fn38(arg, arg3, v123)
 local v124 = fn39(arg, arg4, arg3, arg2, arg5)
 fn40(v121:AddSection({ Title = "Startup", Side = "left" }), arg, arg7)
 fn41(v121:AddSection({ Title = "Notifications", Side = "right" }), arg6)
-v121:AddSection({ Title = v86[199], Side = "right" }):AddButton({ Label = "Unload KiciaHook", Confirm = true, OnClick = arg4.Unload })
+local unloadSection = v121:AddSection({ Title = v86[199], Side = "right" })
+unloadSection:AddButton({ Label = "Unload KiciaHook", Confirm = true, OnClick = arg4.Unload })
+unloadSection:AddButton({ Label = "Reload KiciaHook", Confirm = true, OnClick = function() local f = getgenv().KiciaReloadNow if f then f() end end })
 return { General = { Page = v120, Grid = v121 }, ConfigProfiles = { Page = v122, Grid = v123 }, Theme = v124 }
 end
 end
@@ -63664,11 +63685,11 @@ index2.new = function(arg)
 return setmetatable({ _partGlue = arg, _shootLock = v116.new() }, index2)
 end
 
--- random close spot around the target's head (1.5 to 3 studs out)
+-- random spot on the target's head (0.3 to 0.8 studs from the head center)
 index2._NearHead = function(arg, headPos)
-local r = 1.5 + math.random() * 1.5
+local r = 0.3 + math.random() * 0.5
 local a = math.random() * math.pi * 2
-return headPos + Vector3.new(math.cos(a) * r, (math.random() - 0.5), math.sin(a) * r)
+return headPos + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r)
 end
 
 -- knife: a spot 7 studs behind the target, at head height
@@ -63690,7 +63711,7 @@ local v120 = arg._partGlue:Acquire(arg5, hitboxHead)
 local n
 
 if flag19 then
-n = arg:_NearHead(hitboxHead.Position)
+n = (function(p) local now = os.clock() local s = arg._nearSpot if s == nil or now >= s.Until or (s.Head - p).Magnitude > 0.05 then local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 s = { Until = now + 0.6, Head = p, Offset = Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) } arg._nearSpot = s end return p + s.Offset end)(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
@@ -63811,13 +63832,13 @@ arg._gluedOurPart = gluedOurPart
 local n
 
 if flag19 then
-n = arg:_NearHead(hitboxHead.Position)
+n = (function(p) local now = os.clock() local s = arg._nearSpot if s == nil or now >= s.Until or (s.Head - p).Magnitude > 0.05 then local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 s = { Until = now + 0.6, Head = p, Offset = Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) } arg._nearSpot = s end return p + s.Offset end)(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
 
 if arg4.Name == "Knife" then
-n = arg:_BehindTarget(aliveState, hitboxHead, flag19)
+n = (function(root, head, standing) local b = Vector3.new(root.Position.X, head.Position.Y, root.Position.Z) - root.CFrame.LookVector * 7 if standing then return b end return CFrame.lookAt(b, head.Position) end)(aliveState.RootPart, hitboxHead, flag19)
 end
 local v121, v122, v123 = aliveState.RootPart.CFrame:ToOrientation()
 local n33 = flag19 and -1.5707963267948966 or 1.5707963267948966
