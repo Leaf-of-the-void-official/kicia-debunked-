@@ -47,6 +47,7 @@ end
 
 local K = { connections = {}, cleanups = {}, destroyed = false }
 getgenv().KiciaRebuild = K
+print("[Kicia Rebuild] build: rivals 1")
 
 -- Reload on the spot: runs the loader again. The startup code unloads the old copy first.
 -- Uses getgenv().KiciaReloadUrl (GitHub) if set, otherwise kiciarebuild/KiciaRebuild.lua.
