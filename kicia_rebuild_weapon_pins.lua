@@ -63725,7 +63725,7 @@ local v121 = (flag19 and { tbl18 } or { tbl20 })[1]
 local v122 = (flag19 and { tbl19 } or { tbl21 })[v86[63]]
 
 return n, function()
-local okAim = (not getgenv().KiciaOldShot) and pcall(function() local cam = workspace.CurrentCamera local origin = cam.CFrame local aimCf = CFrame.lookAt(cam.Position, hitboxHead.Position) local enc = tbl17.cN().encode arg4:ShootEncoded(enc(origin), enc(aimCf), hitboxHead, tbl22) end) if not okAim then arg4:ShootEncoded(v121, v122, hitboxHead, tbl22) end
+arg4:ShootEncoded(v121, v122, hitboxHead, tbl22)
 end
 end
 
