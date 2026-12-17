@@ -19922,7 +19922,7 @@ return bd.c
 end
 end
 do -- be
-local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150}};PF(R.Ragebot);PF(R.Flickbot);return R;end
+local function fn35()local I= tbl17 .i().atomic; tbl17 .aZ();local W,N,P= tbl17 .aU(), tbl17 .aW(), tbl17 .aY();local PF= tbl17 .aI().profile;local R={Aimbot=W.buildConfig(),SilentAim=N.buildConfig(),Triggerbot=P.buildConfig(),Ragebot={Enabled=false,Keybind={State=false,Kind="Always",Bind=nil,ShowInList=true,Invisible=false},Stability=0.15,ShootFrames=1,PrioritizeHackers=false,Weapons={Priority=I({"Primary","Secondary","Melee"}),Enabled={Primary=true,Secondary=true,Melee=true},OnEmpty="SwapOrReload"},Evasion={Mode="Random",Random={AnchorFromCharacter=false,BaseRadius=100,RadiusRandomFactor=0.5},ProjectileBreaker={DepthForward={Min=0,Max=4},DepthForwardFrequency=5,DepthUp={Min=0,Max=5.5},DepthUpFrequency=5,RepositionInterval=0.3,FallbackAnchorFromCharacter=false,FallbackBaseRadius=100,FallbackRadiusRandomFactor=0.5},Translocate={Offset=-5}},UtilizeHealthLead=false},Flickbot={Enabled=false,Keybind={State=false,Kind="Hold",Bind=nil,ShowInList=true,Invisible=false},Shoot=false,ShotDelay=0,Cooldown=250,FlickDuration=110,Curvature=12,Humanness=30,FovRadius=150,ActivationConditions={NotReloading=true,ScopedIn=false},ReturnSpeed=88,ReturnOvershoot=0,HeadshotPercent=0,AimPoint="Center",StraightFlick=true,ReturnRandomness=0,OverflickChance=0,OverflickAmount=20,UnderflickChance=0,UnderflickAmount=20}};PF(R.Ragebot);PF(R.Flickbot);return R;end
 
 tbl17.be = function()
 local be = tbl17.cache.be
@@ -42374,7 +42374,12 @@ arg:_SetLayerActive(skinChanger, arg2)
 end
 
 index2.SetSkinChangerChoice = function(arg, arg2, arg3)
+-- equip the choice as the normal selection, so the game's own menu shows it;
+-- fall back to the old forced skin-changer layer if that write is refused
+local ok = pcall(arg._SetItemSelection, arg, arg2, arg3, nil, true)
+if not ok then
 arg:_SetItemSelection(arg2, arg3, skinChanger, true)
+end
 end
 
 index2.SetSkinChangerChoices = function(arg, arg2)
@@ -42383,7 +42388,8 @@ return
 end
 
 for k, v130 in arg2, nil, nil do
-arg:_SetItemSelection(k, v130, skinChanger, v86[153])
+local okBulk = pcall(arg._SetItemSelection, arg, k, v130, nil, v86[153])
+if not okBulk then arg:_SetItemSelection(k, v130, skinChanger, v86[153]) end
 end
 
 arg:_FireStoresUpdated()
@@ -59529,7 +59535,7 @@ return ih.c
 end
 end
 do -- ii
-local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Duration (ms)",Min=30,Max=400,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
+local function fn35() tbl17 .aE();local I= tbl17 .h6();return function(l,W)local N=l:AddSection({Title="Flickbot",Side="right"});I(N,"Enable Flickbot",{"Hold","Toggle"},{"Flickbot"},true);N:AddGroup({Source=N:AddToggle({Label="Shoot",Config={"Flickbot","Shoot"}})}):AddSlider({Label="Shot Delay (ms)",Min=0,Max=250,Config={"Flickbot","ShotDelay"}});N:AddSlider({Label="Cooldown (ms)",Min=0,Max=2000,Config={"Flickbot","Cooldown"}});N:AddSlider({Label="Flick Speed (ms)",Min=30,Max=1000,Config={"Flickbot","FlickDuration"}});N:AddSlider({Label="Curvature",Min=0,Max=50,Config={"Flickbot","Curvature"}});N:AddSlider({Label="Humanness",Min=0,Max=100,Config={"Flickbot","Humanness"}});N:AddSlider({Label="FOV Radius (px)",Min=1,Max=5000,Config={"Flickbot","FovRadius"}});N:AddSlider({Label="Headshot (%)",Min=0,Max=100,Config={"Flickbot","HeadshotPercent"}});N:AddToggle({Label="Straight Flick",Config={"Flickbot","StraightFlick"}});N:AddDropdown({Label="Aim Point",Options={"Center","Closest"},Config={"Flickbot","AimPoint"}});N:AddSlider({Label="Headshot %",Min=0,Max=100,Config={"Flickbot","HeadshotPercent"}});N:AddSlider({Label="Overflick Chance (%)",Min=0,Max=100,Config={"Flickbot","OverflickChance"}});N:AddSlider({Label="Overflick Amount (%)",Min=0,Max=100,Config={"Flickbot","OverflickAmount"}});N:AddSlider({Label="Underflick Chance (%)",Min=0,Max=100,Config={"Flickbot","UnderflickChance"}});N:AddSlider({Label="Underflick Amount (%)",Min=0,Max=100,Config={"Flickbot","UnderflickAmount"}});N:AddSlider({Label="Return Randomness (%)",Min=0,Max=100,Config={"Flickbot","ReturnRandomness"}});N:AddSlider({Label="Return Overshoot (%)",Min=-100,Max=100,Config={"Flickbot","ReturnOvershoot"}});N:AddSlider({Label="Return Speed (ms)",Min=10,Max=500,Config={"Flickbot","ReturnSpeed"}});N:AddMultiDropdown({Label="Activation Rules",Options={"NotReloading","ScopedIn"},Labels={NotReloading="Not Reloading",ScopedIn="Scoped In"},Config={"Flickbot","ActivationConditions"}});N:AddButton({Label="Open Aimbot Targeting",OnClick=W});end;end
 
 tbl17.ii = function()
 local ii = tbl17.cache.ii
@@ -61146,7 +61152,8 @@ return ja.c
 end
 end
 do -- jb
-local function fn35()local I= tbl17 .aB(); tbl17 .gY(); tbl17 .aE();local l={{Label="Up Face",Key="SkyboxUp"},{Label="Down Face",Key="SkyboxDn"},{Label="Front Face",Key="SkyboxFt"},{Label="Back Face",Key="SkyboxBk"},{Label="Left Face",Key="SkyboxLf"},{Label="Right Face",Key="SkyboxRt"}};return function(W,N,P)local function a()P:Dialog({Title="Manage Skyboxes",Description="Add or remove custom skyboxes."},function(P)local e;local c={};P:AddPage({Title="Add a Skybox",Description="Enter a name and six face textures.",Glyph="+",ActionText="Add Skybox",OnAction=function()local E,p=e,{};for T,t in pairs(c) do p[T]=t.Value;end;local T=N:Add(E.Value,p);if not T.Ok then I.get():Notify(T.Error.Detail);return false;end;E:Set("",true);for _,E in pairs(c) do E:Set("",true);end;return true;end},function(E)e=E:AddTextBox({Label="Name"});for _,e in ipairs(l) do c[e.Key]=E:AddTextBox({Label=e.Label,Placeholder="Id / Url"});end;end);local l,e;e=P:AddPage({Title="Remove a Skybox",Description="Select a skybox to remove.",Glyph="\226\136\146",ActionText="Remove Skybox",Variant="danger",ActionEnabled=false,Confirmation={Title="Remove selected skybox?",Description=function()local P=l.Value;if P==nil then return"The selected skybox will be permanently removed.";end;return string.format("\"%s\" will be permanently removed.",tostring(P));end,ActionText="Confirm"},OnOpen=function()local P=l;P:SetOptions(N:GetNames());e:SetActionEnabled(P.Value~=nil);end,OnAction=function()local P=l.Value;if P==nil then return false;end;local c=N:Remove(P);if not c.Ok then I.get():Notify(c.Error.Detail);return false;end;return true;end},function(I)local P=I:AddList({Label="Skybox",Options=N:GetNames(),Height=150,Search=true,SelectFirst=false});l=P;P:Connect(P.ValueChanged,function(l)e:SetActionEnabled(l~=nil);end);P:Connect(N.Changed,function(l)P:SetOptions(l);end);end);end);end;local l=W:AddGroup({Source=W:AddToggle({Label="Enable Skybox",Config={"Skybox","Enabled"}})}):AddDropdown({Label="Preset",Options=N:GetNames(),Config={"Skybox","Preset"}});W:AddButton({Label="Manage Skyboxes",OnClick=a});l:Connect(N.Changed,function(I)l:SetOptions(I);end);end;end
+local function fn35()local I= tbl17 .aB(); tbl17 .gY(); tbl17 .aE();local l={{Label="Up Face",Key="SkyboxUp"},{Label="Down Face",Key="SkyboxDn"},{Label="Front Face",Key="SkyboxFt"},{Label="Back Face",Key="SkyboxBk"},{Label="Left Face",Key="SkyboxLf"},{Label="Right Face",Key="SkyboxRt"}};return function(W,N,P)local function a()P:Dialog({Title="Manage Skyboxes",Description="Add or remove custom skyboxes."},function(D)local nameBox,faceBoxes={},{};D:AddPage({Title="Add a Skybox",Description="Enter a name and six face textures.",Glyph="+",ActionText="Add Skybox",OnAction=function()local faces={};for key,box in pairs(faceBoxes) do faces[key]=box.Value;end;local r=N:Add(nameBox.Value,faces);if not r.Ok then I.get():Notify(r.Error.Detail);return false;end;nameBox:Set("",true);for _,box in pairs(faceBoxes) do box:Set("",true);end;return true;end},function(c)nameBox=c:AddTextBox({Label="Name"});for _,f in ipairs(l) do faceBoxes[f.Key]=c:AddTextBox({Label=f.Label,Placeholder="Id / Url"});end;end);local listBox,removePage;removePage=D:AddPage({Title="Remove a Skybox",Description="Select a skybox to remove.",Glyph="\226\136\146",ActionText="Remove Skybox",Variant="danger",ActionEnabled=false,Confirmation={Title="Remove selected skybox?",Description=function()local v=listBox.Value;if v==nil then return "The selected skybox will be permanently removed.";end;return string.format("\"%s\" will be permanently removed.",tostring(v));end,ActionText="Confirm"},OnOpen=function()listBox:SetOptions(N:GetNames());removePage:SetActionEnabled(listBox.Value~=nil);end,OnAction=function()local v=listBox.Value;if v==nil then return false;end;local r=N:Remove(v);if not r.Ok then I.get():Notify(r.Error.Detail);return false;end;return true;end},function(c)listBox=c:AddList({Label="Skybox",Options=N:GetNames(),Height=150,Search=true,SelectFirst=false});listBox:Connect(listBox.ValueChanged,function(v)removePage:SetActionEnabled(v~=nil);end);listBox:Connect(N.Changed,function(v)listBox:SetOptions(v);end);end);end);end
+local l=W:AddGroup({Source=W:AddToggle({Label="Enable Skybox",Config={"Skybox","Enabled"}})}):AddDropdown({Label="Preset",Options=N:GetNames(),Config={"Skybox","Preset"}});W:AddButton({Label="Manage Skyboxes",OnClick=a});N.Changed:Connect(function(I)l:SetOptions(I);end);end;end
 
 tbl17.jb = function()
 local jb = tbl17.cache.jb
@@ -63061,21 +63068,85 @@ end
 arg:_StartFlick()
 end
 
+-- true when the activation rules say the flick must not run right now
+index2._ActivationBlocked = function(arg)
+local cond = v118.Data.Flickbot.ActivationConditions
+if cond == nil or (not cond.NotReloading and not cond.ScopedIn) then
+return false
+end
+local inner = arg._playerContext ~= nil and arg._playerContext.Inner or nil
+if inner == nil then
+return true
+end
+local equipped = inner.ItemBehaviors:GetEquipped()
+if equipped == nil or equipped.__type ~= "Gun" then
+return true
+end
+return tbl17.dd()(equipped, cond)
+end
+
 index2._StartFlick = function(arg)
+if arg:_ActivationBlocked() then
+return
+end
 local currentCamera = v128.CurrentCamera
 local v129, v130 = arg._targetSelection:SelectBest(nil)
 if v129 == nil or v130 == nil then
 return
 end
+-- where this flick lands: head with HeadshotPercent%, otherwise a random body part
+local randomBody = false
+do
+local headPct = v118.Data.Flickbot.HeadshotPercent or 0
+local parts = v129.Character ~= nil and v129.Character.State ~= nil and v129.Character.State.TargetPartsByName or nil
+local head = parts and (parts.HitboxHead or parts.HitboxHeadSmall) or nil
+if headPct > 0 and head ~= nil and math.random() * 100 < headPct then
+v130 = head
+else
+local model = v130.Parent
+local list = {}
+if model ~= nil and model:IsA("Model") then
+for _, d in model:GetDescendants() do
+if d:IsA("BasePart") and d.Transparency < 1 and not string.find(string.lower(d.Name), "head") and d:FindFirstAncestorOfClass("Accessory") == nil and d:FindFirstAncestorOfClass("Tool") == nil then
+table.insert(list, d)
+end
+end
+end
+if #list > 0 then
+v130 = list[math.random(#list)]
+randomBody = true
+end
+end
+end
 local selected = { Target = v129, Part = v130 }
-local v131 = fn36(v130)
+-- aim point: a random point on the random body part, or center/closest for headshots
+local aimWorld = v130.Position
+pcall(function()
+if randomBody then
+local s = v130.Size
+local off = Vector3.new((math.random() - 0.5) * s.X, (math.random() - 0.5) * s.Y, (math.random() - 0.5) * s.Z)
+aimWorld = v130:GetClosestPointOnSurface(v130.CFrame:PointToWorldSpace(off))
+elseif v118.Data.Flickbot.AimPoint == "Closest" then
+local origin = currentCamera.CFrame.Position
+local depth = (v130.Position - origin).Magnitude
+aimWorld = v130:GetClosestPointOnSurface(origin + currentCamera.CFrame.LookVector * depth)
+end
+end)
+local v131 = nil
+do
+local screen = currentCamera:WorldToViewportPoint(aimWorld)
+if screen.Z > 0 then
+v131 = Vector2.new(screen.X, screen.Y)
+end
+end
 if v131 == nil then
 return
 end
 local v132 = v127()
 local v133 = v120.new()
 local flickbot = v118.Data.Flickbot
-v133:ApplyFlickProfile({ DurationMs = flickbot.FlickDuration, Curvature = flickbot.Curvature, Humanness = flickbot.Humanness })
+local straight = flickbot.StraightFlick ~= false
+v133:ApplyFlickProfile({ DurationMs = flickbot.FlickDuration, Curvature = straight and 0 or flickbot.Curvature, Humanness = straight and 0 or flickbot.Humanness })
 local trajectory = {}
 
 for k, v134 in v133:Generate(v132.X, v132.Y, v131.X, v131.Y), nil, nil do
@@ -63086,6 +63157,17 @@ arg._originRotation = get()
 arg._trajectory = trajectory
 arg._trajectoryIndex = 1
 arg._elapsedMs = v86[186]
+-- make the flick take exactly FlickDuration ms (the generator's own timing is only approximate)
+do
+local wantedMs = flickbot.FlickDuration
+local rawMs = trajectory[#trajectory] and trajectory[#trajectory].T or 0
+if wantedMs ~= nil and rawMs > 0 then
+local scale = wantedMs / rawMs
+for _, point in trajectory do
+point.T = point.T * scale
+end
+end
+end
 arg._totalMs = trajectory[#trajectory].T
 arg._bakedEndDirection = trajectory[#trajectory].Direction
 arg._selected = selected
@@ -63141,8 +63223,24 @@ end
 local flickbot = v118.Data.Flickbot
 arg._returnFrom = get()
 arg._returnElapsed = 0
+-- where the glide ends: the original crosshair, pushed past it by the overshoot %
+do
+local jitter = (math.random() * 2 - 1) * (flickbot.ReturnRandomness or 0)
+local pct = ((flickbot.ReturnOvershoot or 0) + jitter) / 100
+-- one roll per return: overflick (past the origin), underflick (short of it), or neither
+local roll = math.random() * 100
+local overChance = flickbot.OverflickChance or 0
+local underChance = flickbot.UnderflickChance or 0
+if roll < overChance then
+pct = pct + (flickbot.OverflickAmount or 0) / 100
+elseif roll < overChance + underChance then
+pct = pct - (flickbot.UnderflickAmount or 0) / 100
+end
+local o, f = arg._originRotation, arg._returnFrom
+arg._returnTarget = Vector2.new(o.X + (o.X - f.X) * pct, o.Y + (o.Y - f.Y) * pct)
+end
 arg._returnHold = 0.04 -- stay on target a moment so the shot registers
-arg._returnDuration = math.max(0.06, ((flickbot.FlickDuration or 100) / 1000) * 0.8)
+arg._returnDuration = flickbot.ReturnSpeed ~= nil and math.max(0.01, flickbot.ReturnSpeed / 1000) or math.max(0.06, ((flickbot.FlickDuration or 100) / 1000) * 0.8)
 arg._state = "Returning"
 end
 
@@ -63155,7 +63253,7 @@ end
 arg._returnElapsed = arg._returnElapsed + dt
 local alpha = math.clamp(arg._returnElapsed / arg._returnDuration, 0, 1)
 local eased = alpha * alpha * (3 - 2 * alpha)
-local from, to = arg._returnFrom, arg._originRotation
+local from, to = arg._returnFrom, arg._returnTarget or arg._originRotation
 -- take the short way around for yaw
 local dyaw = ((to.Y - from.Y + math.pi) % (2 * math.pi)) - math.pi
 set(Vector2.new(from.X + (to.X - from.X) * eased, from.Y + dyaw * eased))
@@ -63566,6 +63664,23 @@ index2.new = function(arg)
 return setmetatable({ _partGlue = arg, _shootLock = v116.new() }, index2)
 end
 
+-- random close spot around the target's head (1.5 to 3 studs out)
+index2._NearHead = function(arg, headPos)
+local r = 1.5 + math.random() * 1.5
+local a = math.random() * math.pi * 2
+return headPos + Vector3.new(math.cos(a) * r, (math.random() - 0.5), math.sin(a) * r)
+end
+
+-- knife: a spot 7 studs behind the target, at head height
+index2._BehindTarget = function(arg, aliveState, headHitbox, standing)
+local root = aliveState.RootPart
+local behind = Vector3.new(root.Position.X, headHitbox.Position.Y, root.Position.Z) - root.CFrame.LookVector * 7
+if standing then
+return behind
+end
+return CFrame.lookAt(behind, headHitbox.Position)
+end
+
 index2.Plan = function(arg, arg2, arg3, arg4, arg5, arg6)
 local hitboxHead = arg3.AliveState.HitboxHead
 local flag19 = v117(arg3.FighterState) ~= "Below"
@@ -63575,7 +63690,7 @@ local v120 = arg._partGlue:Acquire(arg5, hitboxHead)
 local n
 
 if flag19 then
-n = v120 + v119
+n = arg:_NearHead(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
@@ -63696,11 +63811,14 @@ arg._gluedOurPart = gluedOurPart
 local n
 
 if flag19 then
-n = v120 + v119
+n = arg:_NearHead(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
 
+if arg4.Name == "Knife" then
+n = arg:_BehindTarget(aliveState, hitboxHead, flag19)
+end
 local v121, v122, v123 = aliveState.RootPart.CFrame:ToOrientation()
 local n33 = flag19 and -1.5707963267948966 or 1.5707963267948966
 local v124 = (flag19 and { tbl18 } or { tbl20 })[1]
