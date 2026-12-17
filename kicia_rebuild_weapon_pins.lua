@@ -63690,7 +63690,7 @@ local v120 = arg._partGlue:Acquire(arg5, hitboxHead)
 local n
 
 if flag19 then
-n = (function(p) local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(hitboxHead.Position)
+n = (function(p) local now = os.clock() local s = arg._nearSpot if s == nil or now >= s.Until or (s.Head - p).Magnitude > 0.05 then local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 s = { Until = now + 0.6, Head = p, Offset = Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) } arg._nearSpot = s end return p + s.Offset end)(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
@@ -63811,7 +63811,7 @@ arg._gluedOurPart = gluedOurPart
 local n
 
 if flag19 then
-n = (function(p) local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 return p + Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) end)(hitboxHead.Position)
+n = (function(p) local now = os.clock() local s = arg._nearSpot if s == nil or now >= s.Until or (s.Head - p).Magnitude > 0.05 then local r = 0.3 + math.random() * 0.5 local a = math.random() * math.pi * 2 s = { Until = now + 0.6, Head = p, Offset = Vector3.new(math.cos(a) * r, (math.random() - 0.5) * 0.5, math.sin(a) * r) } arg._nearSpot = s end return p + s.Offset end)(hitboxHead.Position)
 else
 n = v118(v120.Position + v119, hitboxHead.Position)
 end
